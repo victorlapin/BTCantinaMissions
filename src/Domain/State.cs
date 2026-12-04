@@ -91,6 +91,11 @@ namespace BTCantinaMissions.Domain
         /// <summary>Contractor crews offered this refresh (v0.8). Cleared with Slots.</summary>
         [JsonProperty] public List<ServiceEntry> ServiceSlots { get; internal set; } = new List<ServiceEntry>();
 
+        /// <summary>Rumor offer of this refresh (v0.10): chain start or next
+        /// fragment. Single — rumors are special events, not commodities.
+        /// Cleared with Slots.</summary>
+        [JsonProperty] public RumorOffer RumorOffer { get; internal set; }
+
         public SystemBoard() { }
 
         /// <summary>Removes all offered slots (monthly refresh).</summary>
@@ -98,6 +103,7 @@ namespace BTCantinaMissions.Domain
         {
             Slots.Clear();
             ServiceSlots.Clear();
+            RumorOffer = null;
         }
 
         /// <summary>Removes a specific job from the board (when taken by player).</summary>
@@ -122,6 +128,27 @@ namespace BTCantinaMissions.Domain
 
         /// <summary>Player's taken jobs (Taken / ReadyToDeliver). Removed on delivery.</summary>
         [JsonProperty] public List<JobInstance> ActiveJobs { get; internal set; } = new List<JobInstance>();
+
+        /// <summary>Rumor chains (v0.10): up to Rumors.MaxCollectingChains
+        /// collecting at once; LeadIssued/HuntSpawned chains may linger while
+        /// new ones collect.</summary>
+        [JsonProperty] public List<RumorChain> RumorChains { get; internal set; } = new List<RumorChain>();
+
+        /// <summary>Chains currently collecting fragments.</summary>
+        [JsonIgnore]
+        public List<RumorChain> CollectingChains =>
+            RumorChains.Where(c => c.Status == RumorStatus.Collecting).ToList();
+
+        /// <summary>Unresolved chains (still walking toward a hunt).</summary>
+        [JsonIgnore]
+        public IEnumerable<RumorChain> OpenRumors =>
+            RumorChains.Where(c => c.Status != RumorStatus.Resolved);
+
+        /// <summary>Finds a chain by its id.</summary>
+        public RumorChain FindChain(string chainId)
+        {
+            return RumorChains.FirstOrDefault(c => c.ChainId == chainId);
+        }
 
         [JsonIgnore]
         public IEnumerable<JobInstance> InProgress =>
@@ -203,6 +230,74 @@ namespace BTCantinaMissions.Domain
         NotFound,
         LimitReached,
         Duplicate
+    }
+
+    /// <summary>Life cycle of a rumor chain (v0.10).</summary>
+    public enum RumorStatus
+    {
+        /// <summary>Fragments being bought; the collection slot is occupied.</summary>
+        Collecting,
+        /// <summary>All fragments bought, lead contract issued. The collection
+        /// slot is already free — a new chain may start while this one flies.</summary>
+        LeadIssued,
+        /// <summary>Lead closed on arrival, hunt contract spawned on-site.</summary>
+        HuntSpawned,
+        /// <summary>Finished: hunt completed/expired, or the trail went cold.</summary>
+        Resolved
+    }
+
+    /// <summary>A rumor chain about one specific 'Mech. Persisted in the
+    /// CustomSaveBlock; carries everything the board, ledger and contract
+    /// patches need to render and resolve it.</summary>
+    public class RumorChain
+    {
+        [JsonProperty] public string ChainId { get; internal set; }
+        /// <summary>The pinned target — rolled when the chain starts (first
+        /// fragment bought) and never re-rolled.</summary>
+        [JsonProperty] public string TargetMechDefId { get; internal set; }
+        [JsonProperty] public int FragmentsBought { get; internal set; }
+        [JsonProperty] public RumorStatus Status { get; internal set; }
+        /// <summary>Lead's target system, resolved when the chain completes.</summary>
+        [JsonProperty] public string TargetSystemId { get; internal set; }
+        [JsonProperty] public string LeadGuid { get; internal set; }
+        [JsonProperty] public string HuntGuid { get; internal set; }
+
+        public RumorChain() { }
+
+        public RumorChain(string targetMechDefId)
+        {
+            ChainId = $"rumor_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
+            TargetMechDefId = targetMechDefId;
+            FragmentsBought = 0;
+            Status = RumorStatus.Collecting;
+        }
+    }
+
+    /// <summary>A rumor offer on a board refresh (v0.10): either a chain start
+    /// (PendingTarget rolled at publish time) or the next fragment of a
+    /// specific collecting chain (ChainId). Consumed by purchase or cleared at
+    /// the next refresh.</summary>
+    public class RumorOffer
+    {
+        [JsonProperty] public string OfferId { get; internal set; }
+        /// <summary>Chain-start only: the rolled target this offer publishes.</summary>
+        [JsonProperty] public string PendingTarget { get; internal set; }
+        /// <summary>Fragment offer only: which chain the fragment belongs to
+        /// (several chains may collect at once).</summary>
+        [JsonProperty] public string ChainId { get; internal set; }
+
+        public RumorOffer() { }
+
+        public RumorOffer(string pendingTarget)
+        {
+            OfferId = $"rumorOffer_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
+            PendingTarget = pendingTarget;
+        }
+
+        public static RumorOffer ForChain(RumorChain chain)
+        {
+            return new RumorOffer(null) { ChainId = chain.ChainId };
+        }
     }
 
     /// <summary>A contractor crew offered on the board (v0.8). Unlike jobs,

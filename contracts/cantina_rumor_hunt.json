@@ -1,0 +1,178 @@
+{
+  "ID": "cantina_rumor_hunt",
+  "contractName": "Rumor Hunt",
+  "contractType": "Assassinate",
+  "contractDisplayStyle": "BaseCampaignNormal",
+  "difficulty": 5,
+  "difficultyUIModifier": 0,
+  "weight": 1,
+  "scope": "STANDARD",
+  "finalDifficulty": 0,
+  "representativeCastDefIDOverride": null,
+  "missionSuccessStatementOverride": null,
+  "badFaithStatementOverride": null,
+  "goodFaithStatementOverride": null,
+  "shortDescription": "The whispers were true — the 'Mech every cantina gossip sold you piece by piece is here.",
+  "longDescription": "All fragments of the rumor led here. Time to see how much of the bar talk was worth its price.",
+  "salvagePotential": 16,
+  "requirementList": [],
+  "OnContractSuccessResults": [],
+  "OnContractFailureResults": [],
+  "encounterPlayStyle": "SinglePlayer",
+  "maxNumberOfPlayerUnits": 16,
+  "lanceMinTonnage": -1,
+  "lanceMaxTonnage": -1,
+  "mechMinTonnages": [
+    -1,
+    -1,
+    -1,
+    -1
+  ],
+  "mechMaxTonnages": [
+    -1,
+    -1,
+    -1,
+    -1
+  ],
+  "excludedFromProceduralGeneration": true,
+  "startingFogOfWarVisibility": "Surveyed",
+  "mapMood": null,
+  "player1Team": {
+    "teamGuid": "e8eb526a-65de-4372-8b58-4bbde470c7d1",
+    "teamName": "Player1",
+    "faction": "SelfEmployed",
+    "lanceOverrideList": []
+  },
+  "player2Team": {
+    "teamGuid": "a29e0f66-3b60-42e6-9c7a-6c1f183a585e",
+    "teamName": "Player2",
+    "faction": "NoFaction",
+    "lanceOverrideList": []
+  },
+  "employerTeam": {
+    "teamGuid": "4215df14-4f55-4136-b9a-6c1f183a585e",
+    "teamName": "Employer",
+    "faction": "SelfEmployed",
+    "lanceOverrideList": []
+  },
+  "targetTeam": {
+    "teamGuid": "be81c922-5767-4b85-a0fa-6206c739b936",
+    "teamName": "Target",
+    "faction": "Pirates",
+    "lanceOverrideList": [
+      {
+        "name": "Lance_Enemy_AssassinationTarget",
+        "lanceDefId": "Manual",
+        "lanceTagSet": {
+          "items": [],
+          "tagSetSourceFile": "tags/LanceTags"
+        },
+        "lanceExcludedTagSet": {
+          "items": [],
+          "tagSetSourceFile": "tags/LanceTags"
+        },
+        "spawnEffectTags": {
+          "items": [],
+          "tagSetSourceFile": "tags/SpawnEffectTags"
+        },
+        "lanceDifficultyAdjustment": 0,
+        "unitSpawnPointOverrideList": [
+          {
+            "unitType": "Mech",
+            "unitDefId": "mechdef_cantina_rumor_target",
+            "pilotDefId": "Tagged",
+            "customUnitName": null,
+            "customHeraldryDefId": null,
+            "unitTagSet": {
+              "items": [],
+              "tagSetSourceFile": "tags/UnitTags"
+            },
+            "unitExcludedTagSet": {
+              "items": [],
+              "tagSetSourceFile": "tags/UnitTags"
+            },
+            "spawnEffectTags": {
+              "items": [],
+              "tagSetSourceFile": "tags/SpawnEffectTags"
+            },
+            "pilotTagSet": {
+              "items": [
+                "pilot_npc_d8"
+              ],
+              "tagSetSourceFile": "tags/PilotTags"
+            },
+            "pilotExcludedTagSet": {
+              "items": [],
+              "tagSetSourceFile": "tags/PilotTags"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Lance_Enemy_AssassinationEscort1",
+        "lanceDefId": "Tagged",
+        "lanceTagSet": {
+          "items": [
+            "lance_type_battle",
+            "lance_type_dynamic"
+          ],
+          "tagSetSourceFile": "tags/LanceTags"
+        },
+        "lanceExcludedTagSet": {
+          "items": [],
+          "tagSetSourceFile": "tags/LanceTags"
+        },
+        "spawnEffectTags": {
+          "items": [],
+          "tagSetSourceFile": "tags/SpawnEffectTags"
+        },
+        "lanceDifficultyAdjustment": -1,
+        "unitSpawnPointOverrideList": []
+      },
+      {
+        "name": "Lance_Enemy_AssassinationEscort2",
+        "lanceDefId": "Tagged",
+        "lanceTagSet": {
+          "items": [
+            "lance_type_dynamic"
+          ],
+          "tagSetSourceFile": "tags/LanceTags"
+        },
+        "lanceExcludedTagSet": {
+          "items": [],
+          "tagSetSourceFile": "tags/LanceTags"
+        },
+        "spawnEffectTags": {
+          "items": [],
+          "tagSetSourceFile": "tags/SpawnEffectTags"
+        },
+        "lanceDifficultyAdjustment": -2,
+        "unitSpawnPointOverrideList": []
+      }
+    ]
+  },
+  "targetsAllyTeam": {
+    "teamGuid": "97ea33f6-4d88-4b85-a0fa-6206c739b936",
+    "teamName": "TargetsAlly",
+    "faction": "Unknown",
+    "lanceOverrideList": []
+  },
+  "employersAllyTeam": {
+    "teamGuid": "6e51295c-facc-4295-8363-f5aa9d667c63",
+    "teamName": "EmployersAlly",
+    "faction": "Unknown",
+    "lanceOverrideList": []
+  },
+  "neutralToAllTeam": {
+    "teamGuid": "626d5536-3d9b-4f87-bb0d-6bd7acd83257",
+    "teamName": "NeutralToAll",
+    "faction": "Unknown",
+    "lanceOverrideList": []
+  },
+  "hostileToAllTeam": {
+    "teamGuid": "3d4b2a08-b04a-4b25-9b5d-06f16c36e5f3",
+    "teamName": "HostileToAll",
+    "faction": "Unknown",
+    "lanceOverrideList": []
+  }
+}

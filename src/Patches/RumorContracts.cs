@@ -1,0 +1,153 @@
+using System;
+using BattleTech;
+using BTCantinaMissions.Domain;
+using HarmonyLib;
+
+namespace BTCantinaMissions.Patches
+{
+    /// <summary>H10: decorates our contract templates at AddContract time.
+    /// AddContract works on a COPY of the DataManager template, so mutations
+    /// are safe — the stored template stays clean for the next chain. Runs for
+    /// our own spawns (PendingLead/PendingHunt context) AND for save restores
+    /// (contract bits re-run through AddContract with FromSave=true), so the
+    /// decoration replays automatically across save/load.</summary>
+    [HarmonyPatch(typeof(SimGameState), nameof(SimGameState.AddContract))]
+    public static class SimGameState_AddContract_RumorPatch
+    {
+        public static bool Prepare() => RumorService.Enabled;
+
+        public static void Postfix(SimGameState __instance, SimGameState.AddContractData contractData,
+            Contract __result)
+        {
+            try
+            {
+                if (__result == null || contractData == null) return;
+                var rumors = Core.Settings?.Rumors;
+                if (rumors == null) return;
+
+                if (contractData.ContractName == rumors.LeadContractId)
+                    DecorateLead(__instance, __result);
+                else if (contractData.ContractName == rumors.HuntContractId)
+                    DecorateHunt(__instance, __result);
+            }
+            catch (Exception e)
+            {
+                Core.LogException("[H10] Rumor contract decoration failed", e);
+            }
+        }
+
+        private static void DecorateLead(SimGameState sim, Contract contract)
+        {
+            var chain = MatchChain(RumorService.PendingLead, sim, contract);
+            if (chain == null) return;
+
+            var systemName = sim.StarSystemDictionary.TryGetValue(chain.TargetSystemId, out var system)
+                ? system?.Name ?? chain.TargetSystemId
+                : chain.TargetSystemId;
+            var variant = RumorService.TargetName(sim, chain);
+
+            // Type-47 contracts created via AddTravelContract keep the JSON's
+            // travelOnly flag — the template must carry it (see ARCHITECTURE
+            // rumors section); texts are plain fields, safe to swap on the copy.
+            contract.Override.contractName = "Rumor Lead";
+            contract.Override.shortDescription =
+                $"The informants were right — a trail worth following. A {variant}-class signature " +
+                $"has been tracked to {systemName}. Head there and see it for yourself.";
+            contract.Override.longDescription =
+                "Every fragment of bar talk, every paid whisper points the same way. " +
+                $"The trail leads to {systemName}.";
+            Core.Debug($"[H10] Lead decorated: {variant} on {systemName}");
+        }
+
+        private static void DecorateHunt(SimGameState sim, Contract contract)
+        {
+            var chain = MatchChain(RumorService.PendingHunt, sim, contract);
+            if (chain == null) return;
+
+            var variant = RumorService.TargetName(sim, chain);
+
+            // Target lance: the template's single Manual lance with a placeholder
+            // unitDefId — replaced with the chain's pinned target. The escort
+            // lances stay Tagged and resolve procedurally by system difficulty.
+            var substituted = false;
+            var targetTeam = contract.Override.targetTeam;
+            if (targetTeam?.lanceOverrideList != null)
+            {
+                foreach (var lance in targetTeam.lanceOverrideList)
+                {
+                    if (lance?.lanceDefId != LanceSpawnerGameLogic.LanceDef_Manual) continue;
+                    if (lance.unitSpawnPointOverrideList == null) continue;
+                    foreach (var unit in lance.unitSpawnPointOverrideList)
+                    {
+                        if (unit == null) continue;
+                        unit.unitDefId = chain.TargetMechDefId;
+                        substituted = true;
+                    }
+                }
+            }
+            if (!substituted)
+                Core.LogWarning("[H10] Hunt template has no Manual lance to substitute — check contracts/cantina_rumor_hunt.json");
+
+            contract.Override.contractName = $"Rumor Hunt: {variant}";
+            contract.Override.shortDescription =
+                $"The whispers were true. A {variant} is here — the 'Mech every cantina " +
+                "gossip sold you piece by piece. Bring it down and it is yours to salvage; " +
+                "the information brokers have no further stake in the outcome.";
+            contract.Override.longDescription =
+                "All fragments of the rumor led here. Time to see how much of the bar talk was worth its price.";
+            Core.Debug($"[H10] Hunt decorated: {variant}");
+        }
+
+        /// <summary>Own-spawn context first; save-restore contracts match by
+        /// their persisted guid (AddContract restores with the same guid it
+        /// saved, so decoration replays after load).</summary>
+        private static RumorChain MatchChain(RumorChain pending, SimGameState sim, Contract contract)
+        {
+            if (pending != null) return pending;
+            var guid = contract.GUID.ToString();
+            return Core.State.RumorChains?.Find(
+                c => c.LeadGuid == guid || c.HuntGuid == guid);
+        }
+    }
+
+    /// <summary>H11: our lead closing on arrival spawns the hunt. Exactly the
+    /// WIIC hireContract pattern — Prefix captures the breadcrumb's override id
+    /// and guid, Postfix matches it to a LeadIssued chain and spawns the
+    /// Assassinate into the current system. Status guard doubles as the
+    /// idempotency fence.</summary>
+    [HarmonyPatch(typeof(SimGameState), "FinishCompleteBreadcrumbProcess")]
+    public static class SimGameState_FinishCompleteBreadcrumbProcess_RumorPatch
+    {
+        public static bool Prepare() => RumorService.Enabled;
+
+        private static string capturedGuid;
+
+        public static void Prefix(SimGameState __instance)
+        {
+            capturedGuid = null;
+            try
+            {
+                capturedGuid = __instance.ActiveTravelContract?.GUID.ToString();
+            }
+            catch (Exception e)
+            {
+                Core.LogException("[H11] breadcrumb capture failed", e);
+            }
+        }
+
+        public static void Postfix(SimGameState __instance)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(capturedGuid)) return;
+                // Chain lookup is the gate: a guid not belonging to one of our
+                // LeadIssued chains (vanilla breadcrumbs, other mods') is a no-op
+                RumorService.OnLeadCompleted(__instance, capturedGuid);
+            }
+            catch (Exception e)
+            {
+                Core.LogException("[H11] hunt spawn failed", e);
+            }
+        }
+    }
+}

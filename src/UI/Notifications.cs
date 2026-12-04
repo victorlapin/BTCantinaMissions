@@ -37,6 +37,20 @@ namespace BTCantinaMissions.UI
             Show(message);
         }
 
+        /// <summary>v0.10: last fragment bought, lead contract issued. Names the
+        /// target — the player just paid for that information.</summary>
+        public static void OnRumorLeadIssued(string targetName)
+        {
+            Show(UIColors.Wrap($"Rumor complete: {targetName} — lead contract added", UIColor.Gold));
+        }
+
+        /// <summary>v0.10: a chain closed without a hunt (expired or purged
+        /// lead/hunt) — the information went stale.</summary>
+        public static void RumorTrailCold(string targetName)
+        {
+            Show(UIColors.Wrap($"Rumor trail went cold: {targetName}", UIColor.LightGray));
+        }
+
         /// <summary>Toast for a job that dropped back from READY because its items
         /// left the inventory (sold / installed) — Deliver-mode tracking.</summary>
         public static void OnReverted(JobInstance job)

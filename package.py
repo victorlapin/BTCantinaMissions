@@ -60,9 +60,12 @@ def package(pack: str, version: str) -> pathlib.Path:
         install = pack_dir / "INSTALLATION.md"
         if install.is_file():
             zf.write(install, "BTCantinaMissions/INSTALLATION.md")
-        for pattern in ("jobs/**/*.json", "rewards/**/*.csv"):
+        for pattern in ("jobs/**/*.json", "rewards/**/*.csv", "rumors/**/*.json"):
             for f in pack_dir.glob(pattern):
                 zf.write(f, f"BTCantinaMissions/{f.relative_to(pack_dir).as_posix()}")
+        # contract templates are mod-level, same payload for every pack
+        for f in (ROOT / "contracts").glob("*.json"):
+            zf.write(f, f"BTCantinaMissions/contracts/{f.name}")
     return zip_path
 
 

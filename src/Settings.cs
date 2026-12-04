@@ -86,6 +86,45 @@ namespace BTCantinaMissions
                 BoardChance = 0.3
             }}
         };
+
+        /// <summary>Mech rumors (v0.10): MW5-style rumor chains sold on cantina
+        /// boards — collect fragments, receive a travel lead, hunt the exact
+        /// 'Mech. Disabled wholesale by Enabled=false (roll, purchase, hooks and
+        /// patches all gate on it — the board never offers rumors and existing
+        /// chains freeze; they still resolve if their contracts run).</summary>
+        public RumorSettings Rumors = new RumorSettings();
+    }
+
+    /// <summary>Mod-level rumor configuration (pack-independent). Target pool,
+    /// fragment prices, reveal texts and the offer chance live in the pack's
+    /// CantinaRumorDef; everything here wires the feature to the mod's own
+    /// contract templates and factions.</summary>
+    public class RumorSettings
+    {
+        /// <summary>Master switch — like Services, the whole feature can be
+        /// turned off per pack.</summary>
+        public bool Enabled = true;
+
+        /// <summary>How many chains may collect fragments at the same time.
+        /// A successful board roll picks uniformly between fragment offers of
+        /// each collecting chain and (while below the cap) a new chain start.</summary>
+        public int MaxCollectingChains = 2;
+
+        /// <summary>ContractOverride id of the lead (TravelOnly pointer)
+        /// template, shipped in the mod's contracts/ folder.</summary>
+        public string LeadContractId = "cantina_rumor_lead";
+
+        /// <summary>ContractOverride id of the hunt (Assassinate with a Manual
+        /// target lance) template.</summary>
+        public string HuntContractId = "cantina_rumor_hunt";
+
+        /// <summary>Employer faction for both contracts. SelfEmployed = the
+        /// company hunts for itself, which is exactly what a bought rumor is.</summary>
+        public string EmployerFaction = "SelfEmployed";
+
+        /// <summary>OpFor fallback when the target system exposes no live
+        /// contract targets (ContractTargetIDList empty).</summary>
+        public string TargetFactionFallback = "NoFaction";
     }
 
     /// <summary>Per-type contractor configuration. StatName is a game constant,

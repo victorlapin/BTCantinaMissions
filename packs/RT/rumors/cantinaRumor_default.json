@@ -1,0 +1,61 @@
+{
+  "BoardChance": 0.15,
+  "FragmentsRequired": 3,
+  "CostPerFragment": [
+    75000,
+    125000,
+    200000
+  ],
+  "TargetMechs": [
+    "mechdef_commando_COM-ERI",
+    "mechdef_firebee_FRB-S7",
+    "mechdef_locust_iic_LCT-IIC-Z",
+    "mechdef_mist_lynx_MLX-Z",
+    "mechdef_assassin_ii_ASNII-KU",
+    "mechdef_catapult_iii_CPLT-R2",
+    "mechdef_catapult_iii_CPLT-R4",
+    "mechdef_catapult_iii_CPLT-R7",
+    "mechdef_griffin_GRF-ECH",
+    "mechdef_griffin_iic_GRF-IIC-Z",
+    "mechdef_hatchetman_HCT-7X",
+    "mechdef_shadowhawk_iic_SHD-IIC-Z",
+    "mechdef_stormcrow_SCR-Z",
+    "mechdef_blackknight_BL-S7",
+    "mechdef_marauder_MAD-9P",
+    "mechdef_sun_spider_SNS-Z",
+    "mechdef_timber_wolf_TW-Z-B",
+    "mechdef_vulture_mk_ii_MDDII-OX",
+    "mechdef_warhammer_WHM-66",
+    "mechdef_atlas_iii_AS7-D2",
+    "mechdef_atlas_iv_AS7-DX",
+    "mechdef_nightstar_NSR-9SL",
+    "mechdef_zeus-x_ZEU-X",
+    "mechdef_zeus-x_ZEU-XR"
+  ],
+  "RevealTiers": [
+    {
+      "Titles": [
+        "Rumor: something {weight} and mean",
+        "Bar talk: a {weight} 'Mech, quiet on the nets",
+        "A spacer swears she saw a tricked-out {weight} two jumps out"
+      ],
+      "Body": "Some merc in the corner keeps talking about a refit 'Mech nobody can place. Buy them a round and they might say more."
+    },
+    {
+      "Titles": [
+        "Rumor: a {chassis}, they say",
+        "Bar talk: a {chassis} gone missing from a convoy",
+        "The bartender confirms: a {chassis}, refit beyond factory spec"
+      ],
+      "Body": "The picture sharpens — the chassis family is known, the exact variant is not. The next round of drinks costs more."
+    },
+    {
+      "Titles": [
+        "Rumor: {variant}, last seen on {system}",
+        "The whole story: a {variant} sighted on {system}",
+        "For that price the informant names it: {variant}, on {system}"
+      ],
+      "Body": "The final piece names the machine and the system. A lead contract has been added — follow it and see the bar talk through."
+    }
+  ]
+}

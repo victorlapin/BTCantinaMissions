@@ -108,8 +108,14 @@ namespace BTCantinaMissions.UI
             var services = currentIsCantina && state.Board?.ServiceSlots != null
                 ? state.Board.ServiceSlots.Count
                 : 0;
+            var rumor = currentIsCantina && RumorService.Enabled && RumorService.OfferIsAlive()
+                ? 1
+                : 0;
+            var rumorAbandons = RumorService.Enabled
+                ? state.CollectingChains.Count
+                : 0;
             var optionsCount = Math.Min(
-                slots + services + state.ActiveJobs.Count + 1,
+                slots + services + rumor + rumorAbandons + state.ActiveJobs.Count + 1,
                 MAX_BUTTONS);
             var options = new SimGameEventOption[optionsCount];
             for (int i = 0; i < optionsCount; i++)
@@ -330,6 +336,21 @@ namespace BTCantinaMissions.UI
                     }
                 }
 
+                // v0.10: rumor offer (chain start or next fragment of one chain)
+                if (RumorService.Enabled && state.Board?.RumorOffer != null)
+                {
+                    var sim0 = UnityGameInstance.BattleTechGame.Simulation;
+                    var rumorDef = RumorCatalog.Def;
+                    var rumorChain = RumorService.OfferChain();
+                    var rumorCost = RumorService.FragmentPriceNow();
+                    sb.AppendLine();
+                    sb.AppendLine($"  {UIColors.Wrap("Rumor:", UIColor.Gold)} {RumorService.OfferTitle(sim0)}" +
+                        (rumorCost > 0 ? UIColors.Wrap($" — {SimGameState.GetCBillString(rumorCost)}", UIColor.Gold) : ""));
+                    if (rumorDef != null && rumorChain != null)
+                        sb.AppendLine(UIColors.Wrap(
+                            $"    chain progress: {rumorChain.FragmentsBought}/{rumorDef.FragmentsRequired}", UIColor.LightGray));
+                }
+
                 // v0.8: active boosts info line
                 var sim = UnityGameInstance.BattleTechGame.Simulation;
                 if (sim?.TemporaryResultTracker != null)
@@ -361,6 +382,20 @@ namespace BTCantinaMissions.UI
             else
             {
                 sb.AppendLine("  No active jobs.");
+            }
+
+            // v0.10: rumor chain status lines — same tier renderer as the board,
+            // so the ledger can never leak more than the player paid to know.
+            // Status, not a job: consumes no MaxActiveJobs (like the boosts line).
+            if (RumorService.Enabled)
+            {
+                var simR = UnityGameInstance.BattleTechGame.Simulation;
+                foreach (var chain in state.OpenRumors)
+                {
+                    var line = RumorService.LedgerLine(simR, chain);
+                    if (!string.IsNullOrEmpty(line))
+                        sb.AppendLine(UIColors.Wrap($"  {line}", UIColor.LightGray));
+                }
             }
 
             return sb.ToString();
@@ -404,9 +439,9 @@ namespace BTCantinaMissions.UI
                         if (takenDef?.ItemMode == ItemModeType.Deliver)
                         {
                             if (takenDef.ObjectiveType == ObjectiveType.CollectMechParts)
-                                job.SyncProgress(Domain.FamilyInventory.CountParts(sim, job.ResolvedTarget));
+                                job.SyncProgress(FamilyInventory.CountParts(sim, job.ResolvedTarget));
                             else if (takenDef.ObjectiveType == ObjectiveType.CollectMech)
-                                job.SyncProgress(Domain.FamilyInventory.CountUnits(sim, job.ResolvedTarget));
+                                job.SyncProgress(FamilyInventory.CountUnits(sim, job.ResolvedTarget));
                         }
 
                         MakeOptions(sgEventPanel);
@@ -427,6 +462,35 @@ namespace BTCantinaMissions.UI
                     {
                         ConfirmHireService(sgEventPanel, entry);
                     }));
+                }
+            }
+
+            // Rumor fragment (v0.10) — cantina worlds only, after services.
+            // A dead offer (its chain abandoned mid-refresh) renders as nothing.
+            if (currentIsCantina && RumorService.Enabled && RumorService.OfferIsAlive())
+            {
+                var simR = UnityGameInstance.BattleTechGame.Simulation;
+                var title = RumorService.OfferTitle(simR);
+                var cost = RumorService.FragmentPriceNow();
+                entries.Add(new OptionEntry(
+                    $"{UIColors.Wrap("[Buy]", UIColor.Gold)} {title}" +
+                    (cost > 0 ? UIColors.Wrap($" — {SimGameState.GetCBillString(cost)}", UIColor.Gold) : ""),
+                    !inTransit, arg => ConfirmBuyRumor(sgEventPanel)));
+            }
+
+            // Collecting rumor chains (v0.10): Abandon escape hatch — tier 2
+            // reveals the chassis, and the player may not like what they see.
+            // Available in both cantina and ledger modes: it's notebook
+            // management, not a cantina service. LedgerLine already carries
+            // the progress ("Rumor (2/3): a Zeus — ask in cantinas").
+            if (RumorService.Enabled)
+            {
+                foreach (var chain in state.CollectingChains)
+                {
+                    var closure = chain.ChainId;
+                    entries.Add(new OptionEntry(
+                        $"{UIColors.Wrap("[Abandon]", UIColor.Red)} {RumorService.LedgerLine(UnityGameInstance.BattleTechGame.Simulation, chain)}",
+                        true, arg => ConfirmAbandonRumor(sgEventPanel, closure)));
                 }
             }
 
@@ -506,7 +570,7 @@ namespace BTCantinaMissions.UI
         {
             var sim = UnityGameInstance.BattleTechGame.Simulation;
             var job = stage.Job;
-            var parts = Domain.FamilyInventory.EnumerateParts(sim, job.ResolvedTarget);
+            var parts = FamilyInventory.EnumerateParts(sim, job.ResolvedTarget);
             var sb = new StringBuilder();
             sb.AppendLine($"Deliver \"{job.ResolvedName}\"?");
             sb.AppendLine();
@@ -583,7 +647,7 @@ namespace BTCantinaMissions.UI
         {
             var sim = UnityGameInstance.BattleTechGame.Simulation;
             var job = stage.Job;
-            var units = Domain.FamilyInventory.EnumerateDeliverableUnits(sim, job.ResolvedTarget);
+            var units = FamilyInventory.EnumerateDeliverableUnits(sim, job.ResolvedTarget);
 
             var sb = new StringBuilder();
             sb.AppendLine($"Deliver \"{job.ResolvedName}\"?");
@@ -715,6 +779,38 @@ namespace BTCantinaMissions.UI
                 .Render();
         }
 
+        /// <summary>v0.10: abandon a collecting rumor chain — the escape hatch
+        /// for an unwanted target revealed by an early tier. Money spent on
+        /// fragments is gone; the slot frees and the target returns to the pool.</summary>
+        private static void ConfirmAbandonRumor(SGEventPanel sgEventPanel, string chainId)
+        {
+            var sim = UnityGameInstance.BattleTechGame.Simulation;
+            var def = RumorCatalog.Def;
+            var chain = Core.State.FindChain(chainId);
+            if (chain == null || chain.Status != RumorStatus.Collecting) return;
+
+            var spent = RumorService.SpentOnChain(def, chain);
+            var sb = new StringBuilder();
+            sb.AppendLine($"Abandon this rumor?");
+            sb.AppendLine();
+            sb.AppendLine($"  {RumorService.LedgerLine(sim, chain)}");
+            sb.AppendLine();
+            sb.AppendLine($"  {chain.FragmentsBought} fragment(s) bought — {SimGameState.GetCBillString(spent)} spent — will not be refunded.");
+            sb.AppendLine(UIColors.Wrap("  The trail goes cold; the target returns to the rumor pool.", UIColor.LightGray));
+
+            GenericPopupBuilder.Create("Abandon rumor", sb.ToString())
+                .AddButton("Cancel", null)
+                .AddButton("Abandon", () =>
+                {
+                    var ok = RumorService.AbandonChain(chainId);
+                    Core.Log($"[Rumor] Abandon: {(ok ? "success" : "failed")}");
+                    if (ok) MakeOptions(sgEventPanel);
+                })
+                .CancelOnEscape()
+                .IsNestedPopupWithBuiltInFader()
+                .Render();
+        }
+
         /// <summary>Abandon confirmation: all progress is lost.</summary>
         private static void ConfirmAbandon(SGEventPanel sgEventPanel, JobInstance job)
         {
@@ -764,6 +860,43 @@ namespace BTCantinaMissions.UI
                     var ok = RewardService.HireService(entry.ServiceId);
                     Core.Log($"[Service] Hire: {(ok ? "success" : "failed")}");
                     if (ok) MakeOptions(sgEventPanel);
+                })
+                .CancelOnEscape()
+                .IsNestedPopupWithBuiltInFader()
+                .Render();
+        }
+
+        /// <summary>v0.10: confirm dialog for buying a rumor fragment — money
+        /// leaves the company and the chain advances (or starts), so a blocking
+        /// yes/no with the price spelled out, same pattern as crew hires.</summary>
+        private static void ConfirmBuyRumor(SGEventPanel sgEventPanel)
+        {
+            var sim = UnityGameInstance.BattleTechGame.Simulation;
+            var def = RumorCatalog.Def;
+            var chain = RumorService.OfferChain();
+            var title = RumorService.OfferTitle(sim);
+            var cost = RumorService.FragmentPriceNow();
+
+            var sb = new StringBuilder();
+            sb.AppendLine(chain == null
+                ? "Buy this rumor and start following the trail?"
+                : $"Buy the next fragment of this rumor? ({chain.FragmentsBought}/{def?.FragmentsRequired})");
+            sb.AppendLine();
+            sb.AppendLine($"  {title}");
+            sb.AppendLine();
+            sb.AppendLine($"  Cost: {SimGameState.GetCBillString(cost)}");
+            if (chain == null && def != null && def.FragmentsRequired > 1)
+                sb.AppendLine(UIColors.Wrap(
+                    $"  {def.FragmentsRequired} fragments complete a trail and open a hunt contract", UIColor.LightGray));
+
+            GenericPopupBuilder.Create("Buy rumor", sb.ToString())
+                .AddButton("Cancel", null)
+                .AddButton("Buy", () =>
+                {
+                    var result = RumorService.BuyFragment(sim, out _, out _);
+                    Core.Log($"[Rumor] Buy: {result}");
+                    if (result == RumorService.BuyResult.Success)
+                        MakeOptions(sgEventPanel);
                 })
                 .CancelOnEscape()
                 .IsNestedPopupWithBuiltInFader()

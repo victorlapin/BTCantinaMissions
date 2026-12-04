@@ -207,6 +207,11 @@ namespace BTCantinaMissions.Patches
             // consume: the list must be empty for the next mission whatever happens below
             PlayerKillTracker.Reset();
 
+            // v0.10: any outcome of a rumor hunt closes its chain (kill jobs count
+            // kills regardless of the mission result; the hunt chain ends with
+            // the contract itself — kill or not, the trail is spent)
+            RumorService.OnHuntCompleted(__instance);
+
             if (deadTags.Count == 0) return;
             Core.Log($"[H6] Mission ended ({result}), {deadTags.Count} targets destroyed by the player");
 

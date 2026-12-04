@@ -27,8 +27,16 @@ namespace BTCantinaMissions.Domain
 
             Core.State.Board.ClearSlots();
 
+            // v0.10: rumor chains are derived from live contract state — close
+            // the ones whose lead/hunt vanished (expiry, vanilla regeneration,
+            // cancelled breadcrumbs) before offering anything new
+            RumorService.Sweep(system.Sim);
+
             // Roll services FIRST — each success consumes one board slot
             int serviceCount = RollServices(system);
+            // v0.10: rumor offer rolls exactly like a service (one low-chance
+            // roll; chain start or next fragment) and consumes a slot too
+            serviceCount += RumorService.RollOffer(system);
 
             var eligible = FilterEligible(system);
             if (eligible.Count == 0)
@@ -62,7 +70,8 @@ namespace BTCantinaMissions.Domain
                 Core.Debug($"[BoardGenerator]   + {instance.DisplayString()}");
             }
 
-            Core.Log($"[BoardGenerator] Board for {system.Name}: {Core.State.Board.Slots.Count} job(s) + {serviceCount} service(s)");
+            Core.Log($"[BoardGenerator] Board for {system.Name}: {Core.State.Board.Slots.Count} job(s) + {serviceCount} service(s)"
+                + (Core.State.Board.RumorOffer != null ? " + rumor offer" : ""));
         }
 
         /// <summary>v0.8: rolls contractor crew availability. Each configured

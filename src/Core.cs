@@ -68,6 +68,7 @@ namespace BTCantinaMissions
         {
             State.Board = null;
             State.ActiveJobs.Clear();
+            State.RumorChains.Clear();
             State.SchemaVersion = 1;
             Log("[Core] Campaign state reset");
         }

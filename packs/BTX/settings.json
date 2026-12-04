@@ -34,5 +34,11 @@
     "Locals",
     "AuriganMercenaries",
     "HostileMercenaries"
-  ]
+  ],
+  "Rumors": {
+    "Enabled": true,
+    "LeadContractId": "cantina_rumor_lead",
+    "HuntContractId": "cantina_rumor_hunt",
+    "MaxCollectingChains": 2
+  }
 }

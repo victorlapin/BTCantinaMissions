@@ -99,6 +99,9 @@
       <PackSettings Include="$(PackDir)\settings.json" />
       <PackJobs Include="$(PackDir)\jobs\**\*.json" />
       <PackRewards Include="$(PackDir)\rewards\**\*.csv" />
+      <PackRumors Include="$(PackDir)\rumors\**\*.json" />
+      <!-- contract templates are mod-level (identical for every pack) -->
+      <ModContracts Include="$(MSBuildProjectDirectory)\contracts\*.json" />
     </ItemGroup>
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" />
     <Copy SourceFiles="@(PackManifest)" DestinationFolder="$(DeployDir)" />
@@ -108,6 +111,8 @@
           Condition="!Exists('$(DeployDir)\settings.json')" />
     <Copy SourceFiles="@(PackJobs)" DestinationFiles="@(PackJobs->'$(DeployDir)\jobs\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="@(PackRewards)" DestinationFiles="@(PackRewards->'$(DeployDir)\rewards\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(PackRumors)" DestinationFiles="@(PackRumors->'$(DeployDir)\rumors\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(ModContracts)" DestinationFolder="$(DeployDir)\contracts" />
     <!-- stale cleanup runs LAST: deleting before copying is not atomic — a failed
          DLL copy (game holding the file) used to leave the folders emptied -->
     <ItemGroup>
@@ -115,8 +120,10 @@
                  Exclude="@(PackJobs->'$(DeployDir)\jobs\%(RecursiveDir)%(Filename)%(Extension)')" />
       <StaleRewards Include="$(DeployDir)\rewards\*.csv"
                     Exclude="@(PackRewards->'$(DeployDir)\rewards\%(RecursiveDir)%(Filename)%(Extension)')" />
+      <StaleRumors Include="$(DeployDir)\rumors\*.json"
+                   Exclude="@(PackRumors->'$(DeployDir)\rumors\%(RecursiveDir)%(Filename)%(Extension)')" />
     </ItemGroup>
-    <Delete Files="@(StaleJobs);@(StaleRewards)" />
+    <Delete Files="@(StaleJobs);@(StaleRewards);@(StaleRumors)" />
     <Message Importance="high" Text="Deployed $(TargetFileName) + $(Pack) pack to $(DeployDir)" />
   </Target>
 

@@ -1,0 +1,43 @@
+{
+  "BoardChance": 0.15,
+  "FragmentsRequired": 3,
+  "CostPerFragment": [
+    50000,
+    85000,
+    140000
+  ],
+  "TargetMechs": [
+    "mechdef_phoenixhawk_PXH-1b",
+    "mechdef_orion_ON1-V-DC",
+    "mechdef_cyclops_CP-10-Z-DC",
+    "mechdef_nightstar_NSR-10C",
+    "mechdef_atlas_AS7-D-HT",
+    "mechdef_kingcrab_KGC-010"
+  ],
+  "RevealTiers": [
+    {
+      "Titles": [
+        "Rumor: something {weight} and mean",
+        "Bar talk: a {weight} 'Mech, quiet on the nets",
+        "A spacer swears she saw a tricked-out {weight} two jumps out"
+      ],
+      "Body": "Some merc in the corner keeps talking about a refit 'Mech nobody can place. Buy them a round and they might say more."
+    },
+    {
+      "Titles": [
+        "Rumor: a {chassis}, they say",
+        "Bar talk: a {chassis} gone missing from a convoy",
+        "The bartender confirms: a {chassis}, refit beyond factory spec"
+      ],
+      "Body": "The picture sharpens — the chassis family is known, the exact variant is not. The next round of drinks costs more."
+    },
+    {
+      "Titles": [
+        "Rumor: {variant}, last seen on {system}",
+        "The whole story: a {variant} sighted on {system}",
+        "For that price the informant names it: {variant}, on {system}"
+      ],
+      "Body": "The final piece names the machine and the system. A lead contract has been added — follow it and see the bar talk through."
+    }
+  ]
+}
