@@ -1,6 +1,6 @@
 # BTCantinaMissions
 
-A job board in the local cantina for HBS BattleTech (Unity + HarmonyX, ModTek).
+A job board — and bar-stool mech rumors — in the local cantina for HBS BattleTech (Unity + HarmonyX, ModTek).
 
 <p align="center">
   <img src="img/Screenshot_1.jpg" alt="The cantina job board: offered jobs with rewards, pagination and active jobs" width="890"><br>
@@ -15,6 +15,11 @@ A job board in the local cantina for HBS BattleTech (Unity + HarmonyX, ModTek).
 <p align="center">
   <img src="img/Screenshot_3.jpg" alt="Salvage screen with cantina target highlighted" width="890"><br>
   <em>The salvage screen highlights cantina-collectible items with a cyan outline — including mech parts created by disassembling full mechs (CustomSalvage).</em>
+</p>
+
+<p align="center">
+  <img src="img/Screenshot_4.png" alt="Cantina board with a mech rumor for sale" width="890"><br>
+  <em>A mech rumor for sale on the board — the gold line is the bar talk (an Assault 'Mech, quiet on the nets) with its price. Each fragment bought reveals more: weight class first, the exact variant and its system last.</em>
 </p>
 
 The DLL is modpack-agnostic; job/reward definitions live in per-modpack packs
@@ -159,6 +164,26 @@ instead of crashing.
   MechTechs, pilot healing for MedTechs. While a boost is active, that crew
   type won't appear on boards again. The boost timer runs in real game days
   and is highlighted natively in the Argos UI (colored stat numbers).
+- **Mech rumors** (v0.10): MW5-style treasure hunts sold piece by piece. With
+  a low probability a board refresh posts a rumor offer (it takes a board
+  slot, like crews). Buy fragments to assemble a trail — each fragment
+  reveals more (weight class → chassis family → variant and system) and
+  costs more. Collecting the final fragment issues a **lead**: a travel-only
+  pointer contract visible on the starmap from anywhere; accepting it flies
+  you there (60-day expiry — informants' info goes stale). On arrival the
+  lead closes and a **hunt contract** spawns on the spot: an Assassinate
+  whose enemy lance contains the exact 'Mech — its name in the contract
+  title. Negotiation and salvage are fully normal (CustomSalvage parts, salvage
+  shares): **the rumor buys access, not the 'Mech**. Any hunt outcome closes
+  the chain; an unaccepted lead or hunt expiring ends it with a "trail went
+  cold" toast. Up to two chains may collect at once (an unwanted chain never
+  blocks new rumors; it can also be abandoned from the board or ledger —
+  fragments already bought are not refunded). Chain status shows in the
+  ledger on every world. Targets come from a pack-curated pool and pass the
+  engine's own spawn gate (`MinAppearanceDate` + `RequiredToSpawnCompanyTags`,
+  e.g. clantech-gated mechs never appear before the company discovers clantech)
+  before a rumor is even posted; pool entries from optional content packages
+  that aren't installed are skipped silently.
 
 ## Settings (`settings.json`)
 
@@ -214,6 +239,18 @@ overwritten afterwards — local tweaks survive updates.
       "Cost": 250000,
       "BoardChance": 0.3
     }
+  },
+  "Rumors": {                          // v0.10: mech rumors (see Gameplay);
+                                      //   "Enabled": false switches the whole
+                                      //   feature off (no offers, no hooks)
+    "Enabled": true,
+    "MaxCollectingChains": 2,          // chains collecting fragments at once
+    "LeadContractId": "cantina_rumor_lead",   // ContractOverride ids of the mod's
+    "HuntContractId": "cantina_rumor_hunt",   //   lead/hunt templates (contracts/)
+    "EmployerFaction": "SelfEmployed", // both contracts' employer (the company
+                                      //   hunts for itself)
+    "TargetFactionFallback": "Pirates" // OpFor fallback when the target system
+                                      //   has no live contract-target list
   }
 }
 ```
@@ -293,6 +330,46 @@ Reward collections are vanilla `ItemCollectionDef` CSVs (`packs/<Pack>/rewards/`
 `rewards/` in the installed mod) — `id, type, count, weight`. A roll grants one weighted-random entry per
 `ItemCount`; missing or empty collections are not an error — the C-Bills still
 pay out.
+
+### For modders: configuring rumors
+
+Rumors are driven by one `CantinaRumorDef` JSON per pack (`packs/<Pack>/rumors/`
+in the repo; `rumors/` installed), registered as a `CantinaRumorDef`
+`CustomResourceTypes` entry in the pack's `mod.json`:
+
+```jsonc
+{
+  "BoardChance": 0.15,        // offer probability per board refresh — keep it
+                              //   low: a rumor is a special event, not a commodity
+  "FragmentsRequired": 3,     // fragments to complete a chain
+  "CostPerFragment": [75000, 125000, 200000],  // escalating prices; the last
+                              //   entry repeats; fallback: flat "FragmentCost"
+  "TargetMechs": [            // MechDef ids — the curated pool; targets of
+    "mechdef_atlas_AS7-D-HT"  //   unresolved chains are excluded at roll time
+  ],
+  "RevealTiers": [            // exactly FragmentsRequired entries; index 0 is
+    {                         //   the first fragment
+      "Titles": [             // random pick per showing, like board flavor
+        "Rumor: something {weight} and mean"
+      ],
+      "Body": "Bar-talk flavor for the offer line."
+    }
+  ]
+}
+```
+
+Tier titles carry a **placeholder white-list, enforced two ways** (a load-time
+warning and empty substitution at render time): `{weight}` from tier 0,
+`{chassis}` from tier 1, `{variant}` and `{system}` only in the last tier —
+the reveal ladder cannot leak the variant before the player paid for it. Data
+sources: `{weight}`/`{chassis}` from the chassisdef, `{variant}` from the
+mechdef's `UIName`, `{system}` is rolled when the chain completes.
+
+Every pool candidate passes the engine's own spawn gate before a rumor is
+posted (`MinAppearanceDate` reached, all `RequiredToSpawnCompanyTags` in the
+company tags — the same check as `CanRandomlySelectUnitDef`). Ids that don't
+resolve in the installation (optional content packages) are skipped silently
+— enable `DebugLogging` while curating to see who gets filtered and why.
 
 Out of the box every `planet_pop_large` world has a cantina. For curated placement,
 set `PlanetTag` to a custom tag and add it to the chosen star system definitions.
@@ -470,3 +547,19 @@ it follows ownership flips: WarTechIIC rewrites those lists as the war moves
 borders); a def may instead ship a static `FactionPool`. New `ExcludedFactions`
 setting (both shipped packs exclude `Locals`; non-real factions are dropped
 automatically). The board shows the faction's demonym ("Kuritan").
+
+v0.10 — **mech rumors**: MW5-style treasure hunts. Low-probability rumor
+offers on cantina boards (one roll per refresh, taking a board slot like
+contractor crews); buy fragments up a reveal ladder (weight → chassis →
+variant + system) with escalating prices; collecting the chain issues a
+travel-only lead contract (visible from anywhere, native travel flow, 60-day
+expiry), and closing the lead on arrival spawns an Assassinate hunt with the
+exact 'Mech in the enemy lance — name in the contract title, normal
+negotiation and CustomSalvage salvage (the rumor buys access, not the 'Mech).
+Up to two chains collect at once; unwanted chains can be abandoned; chain
+status shows in the ledger everywhere; targets come from a pack-curated pool
+gated by the engine's own spawn checks (`MinAppearanceDate`,
+`RequiredToSpawnCompanyTags`). Whole feature switchable with
+`Rumors.Enabled` in settings. Contract templates ship in `contracts/`
+(lead: type-47 pointer; hunt: Assassinate with a Manual target lance),
+pack pools in `packs/<Pack>/rumors/` (`CantinaRumorDef` custom resource).

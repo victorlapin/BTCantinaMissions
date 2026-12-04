@@ -8,7 +8,7 @@ using JwTweaks.Data;
 using JwTweaks.Features;
 using Newtonsoft.Json;
 
-[assembly: AssemblyVersion("0.9.1")]
+[assembly: AssemblyVersion("0.10.0")]
 
 namespace BTCantinaMissions
 {

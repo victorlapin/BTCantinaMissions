@@ -2,7 +2,7 @@
   "Name": "BTCantinaMissions",
   "Enabled": true,
   "Hidden": true,
-  "Version": "0.9.1",
+  "Version": "0.10.0",
   "Description": "Cantina missions: MW5-like job boards on cantina planets, refreshed monthly.",
   "Author": "Victor Lapin",
   "Website": "https://github.com/victorlapin/BTCantinaMissions",
@@ -15,7 +15,8 @@
   ],
   "DLL": "BTCantinaMissions.dll",
   "CustomResourceTypes": [
-    "CantinaJobDef"
+    "CantinaJobDef",
+    "CantinaRumorDef"
   ],
   "Manifest": [
     {
@@ -25,6 +26,14 @@
     {
       "Type": "ItemCollectionDef",
       "Path": "rewards"
+    },
+    {
+      "Type": "CantinaRumorDef",
+      "Path": "rumors"
+    },
+    {
+      "Type": "ContractOverride",
+      "Path": "contracts"
     }
   ]
 }
