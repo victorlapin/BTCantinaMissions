@@ -7,6 +7,7 @@
     200000
   ],
   "TargetMechs": [
+    "mechdef_adder_ADR-KGL",
     "mechdef_commando_COM-ERI",
     "mechdef_firebee_FRB-S7",
     "mechdef_locust_iic_LCT-IIC-Z",
@@ -21,14 +22,18 @@
     "mechdef_shadowhawk_iic_SHD-IIC-Z",
     "mechdef_stormcrow_SCR-Z",
     "mechdef_blackknight_BL-S7",
+    "mechdef_catapult_CPLT-S7",
+    "mechdef_ebon_jaguar_EBJ-CB",
     "mechdef_marauder_MAD-9P",
     "mechdef_sun_spider_SNS-Z",
     "mechdef_timber_wolf_TW-Z-B",
     "mechdef_vulture_mk_ii_MDDII-OX",
     "mechdef_warhammer_WHM-66",
+    "mechdef_annihilator_ANH-THP",
     "mechdef_atlas_iii_AS7-D2",
     "mechdef_atlas_iv_AS7-DX",
     "mechdef_nightstar_NSR-9SL",
+    "mechdef_stalker_STK-3Hb",
     "mechdef_zeus-x_ZEU-X",
     "mechdef_zeus-x_ZEU-XR"
   ],
