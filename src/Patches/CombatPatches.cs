@@ -168,7 +168,11 @@ namespace BTCantinaMissions.Patches
                 // change after death, so reading the reference here is the same
                 // as capturing it at HandleDeath time (H5 already guarantees all
                 // tracker entries died hostile to the player).
-                var faction = actor.team?.FactionValue?.FactionDefID;
+                // FactionValue.Name is the enum id ("Kurita") — the same format
+                // FactionDef.Enemies carries. FactionDefID is the DEF id
+                // ("faction_Kurita") and never matched the job targets (field
+                // bug 14.12: faction kills counted zero since v0.9).
+                var faction = actor.team?.FactionValue?.Name;
 
                 if (mech?.MechDef?.Chassis != null)
                 {

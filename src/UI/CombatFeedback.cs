@@ -61,7 +61,9 @@ namespace BTCantinaMissions.UI
 
             var tags = BuildTagSet(victim);
             var family = BuildFamily(victim);
-            var faction = victim.team?.FactionValue?.FactionDefID;
+            // enum id ("Kurita") to match job targets; FactionDefID is the
+            // "faction_Kurita" def id and never matched (see H6 field bug 14.12)
+            var faction = victim.team?.FactionValue?.Name;
             if (tags == null && family == null && faction == null) return;
 
             // excluded filler (drones, battle armor...) stays invisible: no
