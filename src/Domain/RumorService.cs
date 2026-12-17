@@ -519,12 +519,25 @@ namespace BTCantinaMissions.Domain
             return Resolve(sim, title, targetId, tierIndex, def);
         }
 
+        /// <summary>Rendered ledger lines, cached per chain state (id +
+        /// fragments + status) — the title pools are random-picked per
+        /// showing, and without the cache the body line and the Abandon
+        /// button rolled two different variants of the same rumor (field
+        /// note 17.12). The cache key changes on tier advance, so a
+        /// newly-revealed tier gets a fresh roll.</summary>
+        private static readonly Dictionary<string, string> ledgerLineCache =
+            new Dictionary<string, string>();
+
         /// <summary>Ledger status line for a chain — same tier renderer, so the
         /// ledger can never leak more than the board did.</summary>
         public static string LedgerLine(SimGameState sim, RumorChain chain)
         {
             var def = RumorCatalog.Def;
             if (def == null) return "";
+            var cacheKey = $"{chain.ChainId}:{chain.FragmentsBought}:{chain.Status}";
+            if (ledgerLineCache.TryGetValue(cacheKey, out var cached))
+                return cached;
+
             var tierIndex = Math.Min(
                 chain.Status == RumorStatus.Collecting
                     ? Math.Max(chain.FragmentsBought - 1, 0)
@@ -538,13 +551,13 @@ namespace BTCantinaMissions.Domain
             switch (chain.Status)
             {
                 case RumorStatus.Collecting:
-                    return Resolve(sim, $"Rumor ({chain.FragmentsBought}/{def.FragmentsRequired}): {title} — ask in cantinas",
+                    return ledgerLineCache[cacheKey] = Resolve(sim, $"Rumor ({chain.FragmentsBought}/{def.FragmentsRequired}): {title} — ask in cantinas",
                         chain.TargetMechDefId, tierIndex, def);
                 case RumorStatus.LeadIssued:
-                    return Resolve(sim, $"Rumor hunt: {title} — travel to {{system}}",
+                    return ledgerLineCache[cacheKey] = Resolve(sim, $"Rumor hunt: {title} — travel to {{system}}",
                         chain.TargetMechDefId, def.FragmentsRequired - 1, def, chain.TargetSystemId);
                 case RumorStatus.HuntSpawned:
-                    return Resolve(sim, $"Rumor hunt: {title} — contract waiting on {{system}}",
+                    return ledgerLineCache[cacheKey] = Resolve(sim, $"Rumor hunt: {title} — contract waiting on {{system}}",
                         chain.TargetMechDefId, def.FragmentsRequired - 1, def, chain.TargetSystemId);
                 default:
                     return "";
