@@ -1,5 +1,5 @@
 {
-  "BoardChance": 0.15,
+  "BoardChance": 0.3,
   "FragmentsRequired": 3,
   "CostPerFragment": [
     75000,
