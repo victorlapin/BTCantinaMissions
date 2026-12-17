@@ -502,6 +502,15 @@ namespace BTCantinaMissions.Domain
             return chain.TargetMechDefId;
         }
 
+        /// <summary>Rendered offer titles, cached per offer (OfferId is a fresh
+        /// Guid on every board refresh, so a new roll comes with the new
+        /// offer). Without the cache the title re-rolled on every MakeOptions
+        /// pass — page switches, Takes, staging round-trips — and the board
+        /// body, Buy button and confirm dialog showed different variants of
+        /// the same rumor (field note 17.12).</summary>
+        private static readonly Dictionary<string, string> offerTitleCache =
+            new Dictionary<string, string>(StringComparer.Ordinal);
+
         /// <summary>Title of the offered fragment: random pick from the tier's
         /// pool, placeholders resolved from the target mechdef. Only paid-for
         /// placeholders are substituted (see placeholder white-list).</summary>
@@ -510,13 +519,16 @@ namespace BTCantinaMissions.Domain
             var def = RumorCatalog.Def;
             var offer = Core.State.Board?.RumorOffer;
             if (def == null || offer == null) return "";
+            if (offerTitleCache.TryGetValue(offer.OfferId, out var cached))
+                return cached;
+
             var tierIndex = OfferTierIndex();
             var tier = Tier(def, tierIndex);
             var title = tier?.Titles != null && tier.Titles.Length > 0
                 ? tier.Titles[random.Next(tier.Titles.Length)]
                 : "Rumor";
             var targetId = OfferChain()?.TargetMechDefId ?? offer.PendingTarget;
-            return Resolve(sim, title, targetId, tierIndex, def);
+            return offerTitleCache[offer.OfferId] = Resolve(sim, title, targetId, tierIndex, def);
         }
 
         /// <summary>Rendered ledger lines, cached per chain state (id +
