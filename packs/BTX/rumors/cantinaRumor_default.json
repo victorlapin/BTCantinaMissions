@@ -17,7 +17,7 @@
   "RevealTiers": [
     {
       "Titles": [
-        "Rumor: something {weight} and mean",
+        "Something {weight} and mean",
         "Bar talk: a {weight} 'Mech, quiet on the nets",
         "A spacer swears she saw a tricked-out {weight} two jumps out"
       ],
@@ -25,7 +25,7 @@
     },
     {
       "Titles": [
-        "Rumor: a {chassis}, they say",
+        "{chassis}, they say",
         "Bar talk: a {chassis} gone missing from a convoy",
         "The bartender confirms: a {chassis}, refit beyond factory spec"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "Titles": [
-        "Rumor: {variant}, last seen on {system}",
+        "{variant}, last seen on {system}",
         "The whole story: a {variant} sighted on {system}",
         "For that price the informant names it: {variant}, on {system}"
       ],
