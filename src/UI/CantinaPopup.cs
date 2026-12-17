@@ -484,7 +484,7 @@ namespace BTCantinaMissions.UI
             // reveals the chassis, and the player may not like what they see.
             // Available in both cantina and ledger modes: it's notebook
             // management, not a cantina service. LedgerLine already carries
-            // the progress ("Rumor (2/3): a Zeus — ask in cantinas").
+            // the progress ("Rumor (2/3): a Zeus").
             if (RumorService.Enabled)
             {
                 foreach (var chain in state.CollectingChains)

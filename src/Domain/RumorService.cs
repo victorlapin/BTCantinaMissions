@@ -551,7 +551,10 @@ namespace BTCantinaMissions.Domain
             switch (chain.Status)
             {
                 case RumorStatus.Collecting:
-                    return ledgerLineCache[cacheKey] = Resolve(sim, $"Rumor ({chain.FragmentsBought}/{def.FragmentsRequired}): {title} — ask in cantinas",
+                    // no "ask in cantinas" suffix: the ×2 body line spacing turns any
+                    // wrap into a tall gap, and the (n/N) progress already says
+                    // the chain is collecting (field note 17.12)
+                    return ledgerLineCache[cacheKey] = Resolve(sim, $"Rumor ({chain.FragmentsBought}/{def.FragmentsRequired}): {title}",
                         chain.TargetMechDefId, tierIndex, def);
                 case RumorStatus.LeadIssued:
                     return ledgerLineCache[cacheKey] = Resolve(sim, $"Rumor hunt: {title} — travel to {{system}}",
