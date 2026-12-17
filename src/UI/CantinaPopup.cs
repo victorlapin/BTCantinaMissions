@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using BattleTech;
 using BattleTech.UI;
@@ -390,6 +391,7 @@ namespace BTCantinaMissions.UI
             if (RumorService.Enabled)
             {
                 var simR = UnityGameInstance.BattleTechGame.Simulation;
+                if (state.OpenRumors.Count() > 0) sb.AppendLine();
                 foreach (var chain in state.OpenRumors)
                 {
                     var line = RumorService.LedgerLine(simR, chain);
