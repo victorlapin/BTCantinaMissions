@@ -798,7 +798,7 @@ namespace BTCantinaMissions.UI
             sb.AppendLine($"  {RumorService.LedgerLine(sim, chain)}");
             sb.AppendLine();
             sb.AppendLine($"  {chain.FragmentsBought} fragment(s) bought — {SimGameState.GetCBillString(spent)} spent — will not be refunded.");
-            sb.AppendLine(UIColors.Wrap("  The trail goes cold; the target returns to the rumor pool.", UIColor.LightGray));
+            sb.AppendLine(UIColors.Wrap("  The information goes stale — no one will follow this trail again.", UIColor.LightGray));
 
             GenericPopupBuilder.Create("Abandon rumor", sb.ToString())
                 .AddButton("Cancel", null)
@@ -889,7 +889,7 @@ namespace BTCantinaMissions.UI
             sb.AppendLine($"  Cost: {SimGameState.GetCBillString(cost)}");
             if (chain == null && def != null && def.FragmentsRequired > 1)
                 sb.AppendLine(UIColors.Wrap(
-                    $"  {def.FragmentsRequired} fragments complete a trail and open a hunt contract", UIColor.LightGray));
+                    $"  Each fragment reveals more — the last one names the 'Mech and where to find it", UIColor.LightGray));
 
             GenericPopupBuilder.Create("Buy rumor", sb.ToString())
                 .AddButton("Cancel", null)
