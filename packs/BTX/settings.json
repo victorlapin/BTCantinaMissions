@@ -39,6 +39,7 @@
     "Enabled": true,
     "LeadContractId": "cantina_rumor_lead",
     "HuntContractId": "cantina_rumor_hunt",
-    "MaxCollectingChains": 2
+    "MaxCollectingChains": 2,
+    "LeadMaxDistance": 150
   }
 }

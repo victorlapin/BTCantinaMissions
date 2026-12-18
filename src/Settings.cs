@@ -125,6 +125,13 @@ namespace BTCantinaMissions
         /// <summary>OpFor fallback when the target system exposes no live
         /// contract targets (ContractTargetIDList empty).</summary>
         public string TargetFactionFallback = "NoFaction";
+
+        /// <summary>Straight-line cap (starmap units) from the player's current
+        /// system for lead targets. On a 2888-system map an unrestricted roll
+        /// is a 48-day trip half a map away (field bug 18.12); the median hop
+        /// is ~13 units, so 150 ≈ a region over. The cap widens in steps when
+        /// the preferred band+radius pool is empty. 0 = no cap.</summary>
+        public float LeadMaxDistance = 150f;
     }
 
     /// <summary>Per-type contractor configuration. StatName is a game constant,

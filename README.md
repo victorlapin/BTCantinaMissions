@@ -170,7 +170,10 @@ instead of crashing.
   reveals more (weight class → chassis family → variant and system) and
   costs more. Collecting the final fragment issues a **lead**: a travel-only
   pointer contract visible on the starmap from anywhere; accepting it flies
-  you there (60-day expiry — informants' info goes stale). On arrival the
+  you there (60-day expiry — informants' info goes stale). The lead points to
+  a system rolled from the target's difficulty band within a starmap radius
+  of your current location (`Rumors.LeadMaxDistance`, default 150 units ≈ one
+  region), so hunts stay a trip, not a career. On arrival the
   lead closes and a **hunt contract** spawns on the spot: an Assassinate
   whose enemy lance contains the exact 'Mech — its name in the contract
   title. Negotiation and salvage are fully normal (CustomSalvage parts, salvage
@@ -249,8 +252,13 @@ overwritten afterwards — local tweaks survive updates.
     "HuntContractId": "cantina_rumor_hunt",   //   lead/hunt templates (contracts/)
     "EmployerFaction": "SelfEmployed", // both contracts' employer (the company
                                       //   hunts for itself)
-    "TargetFactionFallback": "Pirates" // OpFor fallback when the target system
+    "TargetFactionFallback": "Pirates",// OpFor fallback when the target system
                                       //   has no live contract-target list
+    "LeadMaxDistance": 150             // starmap-unit radius from the player's
+                                      //   current system for lead targets; the
+                                      //   roll prefers systems that also fit the
+                                      //   target's difficulty band, then widens
+                                      //   (nearby → band → anywhere). 0 = no cap
   }
 }
 ```

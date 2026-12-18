@@ -264,27 +264,55 @@ namespace BTCantinaMissions.Domain
             Notifications.OnRumorLeadIssued(TargetName(sim, chain));
         }
 
-        /// <summary>Candidate systems for the hunt: difficulty band around the
-        /// target's weight class (the hunt should be a fight, not a cakewalk);
-        /// falls back to the whole map when the band is empty.</summary>
+        /// <summary>Candidate systems for the hunt, nearest-first ladder:
+        /// difficulty band around the target's weight class (the hunt should
+        /// be a fight, not a cakewalk) AND within LeadMaxDistance of the
+        /// player; each constraint is dropped in turn when its pool is empty.
+        /// An unrestricted roll on a 2888-system map is a trip half a map
+        /// wide — the first Naryn lead (field bug 18.12).</summary>
         private static StarSystem PickTargetSystem(SimGameState sim, RumorChain chain)
         {
             var weightClass = TargetWeightClass(sim, chain);
+            var maxDistance = Core.Settings.Rumors.LeadMaxDistance;
+            // Def.Position is FakeVector3? — copy the value once, gate on HasValue
+            var hereOpt = sim.CurSystem?.Def?.Position;
+            var useDistance = maxDistance > 0 && hereOpt.HasValue;
+            var here = hereOpt.GetValueOrDefault();
 
-            var candidates = new List<StarSystem>();
+            var bandNear = new List<StarSystem>();
+            var near = new List<StarSystem>();
+            var band = new List<StarSystem>();
+            var all = new List<StarSystem>();
             foreach (var system in sim.StarSystems)
             {
                 if (system == null || system.Def == null) continue;
-                var difficulty = system.Def.GetDifficulty(sim.SimGameMode);
-                if (!DifficultyBandOk(weightClass, difficulty)) continue;
-                candidates.Add(system);
+                all.Add(system);
+                var inBand = DifficultyBandOk(weightClass, system.Def.GetDifficulty(sim.SimGameMode));
+                if (inBand) band.Add(system);
+                if (useDistance)
+                {
+                    var p = system.Def.Position;
+                    var dx = p.x - here.x;
+                    var dy = p.y - here.y;
+                    if (dx * dx + dy * dy <= maxDistance * maxDistance)
+                    {
+                        near.Add(system);
+                        if (inBand) bandNear.Add(system);
+                    }
+                }
+                else if (inBand)
+                {
+                    // no distance cap configured — the band pool is the near pool
+                    bandNear.Add(system);
+                }
             }
-            if (candidates.Count == 0)
-            {
-                // band too narrow for this pack's map — any system will do
-                foreach (var system in sim.StarSystems)
-                    if (system?.Def != null) candidates.Add(system);
-            }
+
+            var candidates =
+                bandNear.Count > 0 ? bandNear :
+                near.Count > 0 ? near :      // nothing fitting nearby — take the fair fight out of range? no: nearby cakewalk beats a 48-day hike
+                band.Count > 0 ? band :
+                all;
+            Core.Debug($"[Rumor] Lead pool: bandNear {bandNear.Count}, near {near.Count}, band {band.Count}, all {all.Count}");
             return candidates.Count == 0 ? null : candidates[random.Next(candidates.Count)];
         }
 
