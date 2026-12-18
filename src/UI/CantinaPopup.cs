@@ -895,10 +895,21 @@ namespace BTCantinaMissions.UI
                 .AddButton("Cancel", null)
                 .AddButton("Buy", () =>
                 {
-                    var result = RumorService.BuyFragment(sim, out _, out _);
-                    Core.Log($"[Rumor] Buy: {result}");
-                    if (result == RumorService.BuyResult.Success)
+                    try
+                    {
+                        var result = RumorService.BuyFragment(sim, out _, out _);
+                        Core.Log($"[Rumor] Buy: {result}");
+                        if (result == RumorService.BuyResult.Success)
+                            MakeOptions(sgEventPanel);
+                        else
+                            Notifications.Show($"Cantina: purchase failed ({result})");
+                    }
+                    catch (Exception e)
+                    {
+                        Core.LogException("[Rumor] Buy crashed", e);
+                        Notifications.Show("Cantina: purchase error — see log");
                         MakeOptions(sgEventPanel);
+                    }
                 })
                 .CancelOnEscape()
                 .IsNestedPopupWithBuiltInFader()
