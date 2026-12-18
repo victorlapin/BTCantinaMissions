@@ -431,74 +431,56 @@ MIT — see [LICENSE](LICENSE).
 
 ## Status
 
-v0.4 — on top of the v0.3 functional core (board generation, all four job
-types, persistence, rewards, notifications, paginated UI): inventory-tracking
-hardening (all `AddItemStat`/`RemoveItemStat` overloads, stat-key id
-normalization), Deliver progress mirrors the live inventory with an on-board
-stock display, turret destroy targets, MRM/LBX ammo in reward rolls, confirm
-dialogs for Deliver/Abandon (Enter confirms, Esc cancels), Esc closes the
-board and reward popups.
+v0.10 — **mech rumors**: MW5-style treasure hunts. Low-probability rumor
+offers on cantina boards (one roll per refresh, taking a board slot like
+contractor crews); buy fragments up a reveal ladder (weight → chassis →
+variant + system) with escalating prices; collecting the chain issues a
+travel-only lead contract (visible from anywhere, native travel flow, 60-day
+expiry), and closing the lead on arrival spawns an Assassinate hunt with the
+exact 'Mech in the enemy lance — name in the contract title, normal
+negotiation and CustomSalvage salvage (the rumor buys access, not the 'Mech).
+Up to two chains collect at once; unwanted chains can be abandoned; chain
+status shows in the ledger everywhere; targets come from a pack-curated pool
+gated by the engine's own spawn checks (`MinAppearanceDate`,
+`RequiredToSpawnCompanyTags`). Whole feature switchable with
+`Rumors.Enabled` in settings. Contract templates ship in `contracts/`
+(lead: type-47 pointer; hunt: Assassinate with a Manual target lance),
+pack pools in `packs/<Pack>/rumors/` (`CantinaRumorDef` custom resource).
 
-v0.5 — on top of v0.4: kill attribution (only the player's own
-lance counts; forced ejections — PanicSystem included — count too), LewdableTanks
-integration (vehicle collect jobs, chassis families), DestroyChassis jobs,
-assault tiers across all job families, a contract ledger mode (jobs viewable and
-deliverable on any world), a travel gate on taking jobs, monthly-refresh hardening,
-career Contract Payment scaling of C-Bill rewards, a per-modpack data pack layout
-(`packs/<Name>/`, per-pack zips), an optional `CantinaHotkey` entry independent
-of the store button, and joke content (Quicsell jobs and rewards, primitive
-hunts, omni targets).
+v0.9 — faction kill jobs (**DestroyFaction**). "Destroy 6 Kuritan units":
+kills are attributed by the team the unit fought for in the contract (not by
+its def's faction tags — a unit in several factions' spawn pools belongs to
+whoever fielded it; turrets count for the base owner's faction), with the
+same player-lance-only rule and `ExcludedKillTags` filtering as the other
+kill jobs. The target faction is picked per board from the enemies of the
+cantina system's owner **narrowed to the system's live contract-target list**
+(`FactionSource: "OwnerEnemies"` — guaranteed completable where offered, and
+it follows ownership flips: WarTechIIC rewrites those lists as the war moves
+borders); a def may instead ship a static `FactionPool`. New `ExcludedFactions`
+setting (both shipped packs exclude `Locals`; non-real factions are dropped
+automatically). The board shows the faction's demonym ("Kuritan").
 
-v0.6 — on top of v0.5: combat feedback (cyan floaties over killed cantina
-targets with live progress; cantina results in the After Action Report's
-Other Results panel), cyan salvage-screen highlights on collectible items
-(including CustomSalvage disassembly and post-confirmation rescan), and an
-optional MechLab highlight (`MechLabHighlight: true`) marking cantina
-collectibles in the MechLab inventory to prevent accidental selling.
+v0.8.2 — field fix: a fresh career starting on a cantina world crashed at
+sim attach. The game assigns the initial system via SetCurrentSystem(CurSystem,
+force: true) — a forced self-set that bypasses the game's own no-op guard, so
+the arrival hook ran in full during _OnAttachUXComplete and the "new jobs"
+toast hit the ship room's not-yet-wired toast stack (NullReferenceException;
+save loads were unaffected — their self-set is unforced). The hook now
+classifies calls into normal arrivals (board + toast), unforced self-sets
+(save load — keep the persisted board), and the initial forced self-set:
+board is still generated for the starting cantina, the toast is skipped.
 
-v0.6.1 — salvage-highlight fixes: outlines now survive salvage confirmation
-(leftover widgets are created after the screen's own init hooks stop firing)
-and CustomSalvage mech disassembly (the whole list is rebuilt mid-screen);
-full-unit salvage cards (whole mechs/vehicles, mech parts) no longer pick up
-a false highlight from a stale internal-component reference left by
-CustomSalvage on their widgets.
-
-v0.6.2 — crash fix: with an active mech-collect job, chassis-family matching
-queried the MechDef store with every salvage item's id, and non-mech ids
-(e.g. gear) threw KeyNotFoundException out of the list-population hook.
-Non-mechdef ids are now filtered before lookup and the store is queried via
-TryGet.
-
-v0.7 — Deliver for units and parts: the Collect 'Mech / 'Mech parts / vehicle
-jobs now hand the goods over (Acquire → Deliver). A staged picker on the cantina
-board selects which family variants (parts) or which unit (bay / storage) to
-deliver; active 'Mechs are stripped first, so equipment always returns to your
-inventory. Progress mirrors the live hangar: selling, scrapping, feeding parts
-into an assembly, or readying a 'Mech keeps the counters honest in both
-directions, and old saves re-sync on load. Vehicle delivery rewards were
-rebalanced to a trade anchor (shop-sell value × ~1.5) — mech rewards already
-cleared it and are unchanged.
-
-v0.7.1 — AAR fix: cantina results now show after **every** contract. They used
-to appear only on flashpoint end screens — the Other Results panel the old hook
-wrote to is dormant on contract reports (activating it yields an empty panel).
-Entries are now appended to the report's objectives list through the same
-mechanism DropCostsEnhanced uses; partial progress renders as gold `RESULT` —
-a recolor provided by IRBTModUtils, which JwTweaks already depends on (install
-requirements are unchanged). Flashpoint end screens no longer repeat the last
-battle's cantina lines. Also new: the `ExcludedKillTags` setting — units carrying
-a listed tag never count toward kill jobs (no progress, no floaties, no AAR
-lines); the RT pack defaults exclude UAV drones and battle armor, BTX ships an
-empty list.
-
-v0.7.2 — two post-release fixes. Glyphs: the progress arrow and long dash in
-cantina AAR lines and the post-combat summary toast rendered as a missing-glyph
-box (the game's font subset carries neither character) — progress now reads
-`+2 (2/7)` and completions use a plain hyphen. Crash on init: vanilla fires
-`OnNewQuarterBegin` from `InitCompanyStats` while a new career — or the prewarm
-sim built at every game boot — is still being assembled, before the current
-system exists; the month-boundary hook now bails out until the sim is complete
-instead of throwing a NullReferenceException.
+v0.8.1 — field fix: the Leave button could vanish from the cantina board while
+contractor crews were offered. The popup's button pool is sized when the board
+opens; the formula counted job offers and active jobs but not service hire
+buttons (which displace job offers from their slots), so the pool came up
+short — and the option-paging renderer laid entries out against the fixed
+maximum button count instead of the actual pool, writing the page switch and
+the Leave button past the end of the pool. On a board with both crews and two
+jobs only three content buttons were visible and none of them was Leave;
+hiring both crews shrank the content back into the pool and Leave reappeared.
+The pool formula now counts service entries, and the paginator derives page
+capacity from the real pool size.
 
 v0.8 — contractor crews. MechTech and MedTech teams occasionally appear on the
 cantina board as service entries, competing with jobs for board slots (each
@@ -519,55 +501,71 @@ a specific type disables just that crew (e.g. keep MechTechs, drop MedTechs).
 An already-hired boost runs its course regardless — it lives in the game's
 native timer, not in the mod's state.
 
+v0.7.2 — two post-release fixes. Glyphs: the progress arrow and long dash in
+cantina AAR lines and the post-combat summary toast rendered as a missing-glyph
+box (the game's font subset carries neither character) — progress now reads
+`+2 (2/7)` and completions use a plain hyphen. Crash on init: vanilla fires
+`OnNewQuarterBegin` from `InitCompanyStats` while a new career — or the prewarm
+sim built at every game boot — is still being assembled, before the current
+system exists; the month-boundary hook now bails out until the sim is complete
+instead of throwing a NullReferenceException.
 
-v0.8.1 — field fix: the Leave button could vanish from the cantina board while
-contractor crews were offered. The popup's button pool is sized when the board
-opens; the formula counted job offers and active jobs but not service hire
-buttons (which displace job offers from their slots), so the pool came up
-short — and the option-paging renderer laid entries out against the fixed
-maximum button count instead of the actual pool, writing the page switch and
-the Leave button past the end of the pool. On a board with both crews and two
-jobs only three content buttons were visible and none of them was Leave;
-hiring both crews shrank the content back into the pool and Leave reappeared.
-The pool formula now counts service entries, and the paginator derives page
-capacity from the real pool size.
+v0.7.1 — AAR fix: cantina results now show after **every** contract. They used
+to appear only on flashpoint end screens — the Other Results panel the old hook
+wrote to is dormant on contract reports (activating it yields an empty panel).
+Entries are now appended to the report's objectives list through the same
+mechanism DropCostsEnhanced uses; partial progress renders as gold `RESULT` —
+a recolor provided by IRBTModUtils, which JwTweaks already depends on (install
+requirements are unchanged). Flashpoint end screens no longer repeat the last
+battle's cantina lines. Also new: the `ExcludedKillTags` setting — units carrying
+a listed tag never count toward kill jobs (no progress, no floaties, no AAR
+lines); the RT pack defaults exclude UAV drones and battle armor, BTX ships an
+empty list.
 
+v0.7 — Deliver for units and parts: the Collect 'Mech / 'Mech parts / vehicle
+jobs now hand the goods over (Acquire → Deliver). A staged picker on the cantina
+board selects which family variants (parts) or which unit (bay / storage) to
+deliver; active 'Mechs are stripped first, so equipment always returns to your
+inventory. Progress mirrors the live hangar: selling, scrapping, feeding parts
+into an assembly, or readying a 'Mech keeps the counters honest in both
+directions, and old saves re-sync on load. Vehicle delivery rewards were
+rebalanced to a trade anchor (shop-sell value × ~1.5) — mech rewards already
+cleared it and are unchanged.
 
-v0.8.2 — field fix: a fresh career starting on a cantina world crashed at
-sim attach. The game assigns the initial system via SetCurrentSystem(CurSystem,
-force: true) — a forced self-set that bypasses the game's own no-op guard, so
-the arrival hook ran in full during _OnAttachUXComplete and the "new jobs"
-toast hit the ship room's not-yet-wired toast stack (NullReferenceException;
-save loads were unaffected — their self-set is unforced). The hook now
-classifies calls into normal arrivals (board + toast), unforced self-sets
-(save load — keep the persisted board), and the initial forced self-set:
-board is still generated for the starting cantina, the toast is skipped.
+v0.6.2 — crash fix: with an active mech-collect job, chassis-family matching
+queried the MechDef store with every salvage item's id, and non-mech ids
+(e.g. gear) threw KeyNotFoundException out of the list-population hook.
+Non-mechdef ids are now filtered before lookup and the store is queried via
+TryGet.
 
-v0.9 — faction kill jobs (**DestroyFaction**). "Destroy 6 Kuritan units":
-kills are attributed by the team the unit fought for in the contract (not by
-its def's faction tags — a unit in several factions' spawn pools belongs to
-whoever fielded it; turrets count for the base owner's faction), with the
-same player-lance-only rule and `ExcludedKillTags` filtering as the other
-kill jobs. The target faction is picked per board from the enemies of the
-cantina system's owner **narrowed to the system's live contract-target list**
-(`FactionSource: "OwnerEnemies"` — guaranteed completable where offered, and
-it follows ownership flips: WarTechIIC rewrites those lists as the war moves
-borders); a def may instead ship a static `FactionPool`. New `ExcludedFactions`
-setting (both shipped packs exclude `Locals`; non-real factions are dropped
-automatically). The board shows the faction's demonym ("Kuritan").
+v0.6.1 — salvage-highlight fixes: outlines now survive salvage confirmation
+(leftover widgets are created after the screen's own init hooks stop firing)
+and CustomSalvage mech disassembly (the whole list is rebuilt mid-screen);
+full-unit salvage cards (whole mechs/vehicles, mech parts) no longer pick up
+a false highlight from a stale internal-component reference left by
+CustomSalvage on their widgets.
 
-v0.10 — **mech rumors**: MW5-style treasure hunts. Low-probability rumor
-offers on cantina boards (one roll per refresh, taking a board slot like
-contractor crews); buy fragments up a reveal ladder (weight → chassis →
-variant + system) with escalating prices; collecting the chain issues a
-travel-only lead contract (visible from anywhere, native travel flow, 60-day
-expiry), and closing the lead on arrival spawns an Assassinate hunt with the
-exact 'Mech in the enemy lance — name in the contract title, normal
-negotiation and CustomSalvage salvage (the rumor buys access, not the 'Mech).
-Up to two chains collect at once; unwanted chains can be abandoned; chain
-status shows in the ledger everywhere; targets come from a pack-curated pool
-gated by the engine's own spawn checks (`MinAppearanceDate`,
-`RequiredToSpawnCompanyTags`). Whole feature switchable with
-`Rumors.Enabled` in settings. Contract templates ship in `contracts/`
-(lead: type-47 pointer; hunt: Assassinate with a Manual target lance),
-pack pools in `packs/<Pack>/rumors/` (`CantinaRumorDef` custom resource).
+v0.6 — on top of v0.5: combat feedback (cyan floaties over killed cantina
+targets with live progress; cantina results in the After Action Report's
+Other Results panel), cyan salvage-screen highlights on collectible items
+(including CustomSalvage disassembly and post-confirmation rescan), and an
+optional MechLab highlight (`MechLabHighlight: true`) marking cantina
+collectibles in the MechLab inventory to prevent accidental selling.
+
+v0.5 — on top of v0.4: kill attribution (only the player's own
+lance counts; forced ejections — PanicSystem included — count too), LewdableTanks
+integration (vehicle collect jobs, chassis families), DestroyChassis jobs,
+assault tiers across all job families, a contract ledger mode (jobs viewable and
+deliverable on any world), a travel gate on taking jobs, monthly-refresh hardening,
+career Contract Payment scaling of C-Bill rewards, a per-modpack data pack layout
+(`packs/<Name>/`, per-pack zips), an optional `CantinaHotkey` entry independent
+of the store button, and joke content (Quicsell jobs and rewards, primitive
+hunts, omni targets).
+
+v0.4 — on top of the v0.3 functional core (board generation, all four job
+types, persistence, rewards, notifications, paginated UI): inventory-tracking
+hardening (all `AddItemStat`/`RemoveItemStat` overloads, stat-key id
+normalization), Deliver progress mirrors the live inventory with an on-board
+stock display, turret destroy targets, MRM/LBX ammo in reward rolls, confirm
+dialogs for Deliver/Abandon (Enter confirms, Esc cancels), Esc closes the
+board and reward popups.
