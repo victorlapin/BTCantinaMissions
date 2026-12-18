@@ -251,7 +251,15 @@ namespace BTCantinaMissions.Domain
                 Core.LogWarning($"[Rumor] AddContract rejected the lead for {system.Name} — chain closed cold");
                 return;
             }
-            chain.LeadGuid = contract.GUID.ToString();
+            // TravelOnly contracts never receive an engine guid — AddTravelContract
+            // skips SetGuid (only the system-contract branch of AddContract assigns
+            // one), so GUID is null here and null.ToString() killed the buy
+            // callback with the contract already spawned (field bug 18.12). Stamp
+            // our own handle: nothing in the engine matches travel contracts by
+            // guid, so a private one is free.
+            if (string.IsNullOrEmpty(contract.GUID))
+                contract.SetGuid(Guid.NewGuid().ToString());
+            chain.LeadGuid = contract.GUID;
             Core.Log($"[Rumor] Lead issued: {chain.TargetMechDefId} → {system.Name} (guid {chain.LeadGuid})");
             Notifications.OnRumorLeadIssued(TargetName(sim, chain));
         }
@@ -323,8 +331,25 @@ namespace BTCantinaMissions.Domain
         /// flow needed, negotiation and drop are immediate.</summary>
         public static void OnLeadCompleted(SimGameState sim, string leadGuid)
         {
-            var chain = Core.State.RumorChains.FirstOrDefault(
-                c => c.Status == RumorStatus.LeadIssued && c.LeadGuid == leadGuid);
+            // null guid identifies nothing — skip the guid match or every
+            // guid-less chain (vanilla breadcrumbs complete with null too)
+            // would latch onto it
+            var chain = leadGuid != null
+                ? Core.State.RumorChains.FirstOrDefault(
+                    c => c.Status == RumorStatus.LeadIssued && c.LeadGuid == leadGuid)
+                : null;
+            if (chain == null)
+            {
+                // guid miss → "the lead that points here": our stamp can be
+                // dropped by a save/load cycle, and chains bought before the
+                // 18.12 fix carry no LeadGuid at all. Arrival system is the
+                // lead's own target, so this is exact; first match wins on
+                // the rare two-chains-one-system pair.
+                var here = sim.CurSystem?.ID;
+                if (here != null)
+                    chain = Core.State.RumorChains.FirstOrDefault(
+                        c => c.Status == RumorStatus.LeadIssued && c.TargetSystemId == here);
+            }
             if (chain == null) return; // not ours or already handled (idempotency)
 
             var data = new SimGameState.AddContractData
@@ -360,7 +385,7 @@ namespace BTCantinaMissions.Domain
         /// "kills count regardless" philosophy as cantina kill jobs.</summary>
         public static void OnHuntCompleted(Contract contract)
         {
-            var guid = contract?.GUID.ToString();
+            var guid = contract?.GUID;
             if (guid == null) return;
             var chain = Core.State.RumorChains.FirstOrDefault(
                 c => c.Status == RumorStatus.HuntSpawned && c.HuntGuid == guid);
@@ -381,7 +406,7 @@ namespace BTCantinaMissions.Domain
             if (!Enabled) return;
             foreach (var chain in Core.State.RumorChains)
             {
-                if (chain.Status == RumorStatus.LeadIssued && !ContractAlive(sim, chain.LeadGuid, expectHunt: false))
+                if (chain.Status == RumorStatus.LeadIssued && !LeadAlive(sim, chain))
                 {
                     chain.Status = RumorStatus.Resolved;
                     Core.Log($"[Rumor] Trail went cold (lead gone): {chain.TargetMechDefId}");
@@ -396,21 +421,38 @@ namespace BTCantinaMissions.Domain
             }
         }
 
+        /// <summary>Lead liveness with a safety net: travel contracts carry no
+        /// engine guid and our stamp may not survive a save/load — while any of
+        /// our lead contracts still targets the chain's system, the trail is
+        /// walkable. Also adopts orphaned leads from the pre-18.12 build.</summary>
+        private static bool LeadAlive(SimGameState sim, RumorChain chain)
+        {
+            if (ContractAlive(sim, chain.LeadGuid, expectHunt: false)) return true;
+            var leadId = Core.Settings.Rumors.LeadContractId;
+            // Contract.TargetSystem is the system id string (save-serialized)
+            return sim.GlobalContracts.Any(c => c != null && c.Override != null
+                && c.Override.ID == leadId
+                && c.TargetSystem == chain.TargetSystemId);
+        }
+
         /// <summary>Live lookup: is a contract with this guid still offered
         /// anywhere (system or global list), taken (SelectedContract), or — for
         /// leads — still the active breadcrumb? A contract that completed goes
-        /// through OnHuntCompleted before the sweep ever sees it missing.</summary>
+        /// through OnHuntCompleted before the sweep ever sees it missing.
+        /// Plain string equality: travel contracts have null guids and must
+        /// not throw here (the old .ToString() sweeps crashed on the first
+        /// vanilla travel contract in the global list).</summary>
         private static bool ContractAlive(SimGameState sim, string guid, bool expectHunt)
         {
             if (string.IsNullOrEmpty(guid)) return false;
-            if (!expectHunt && sim.HasTravelContract && sim.ActiveTravelContract?.GUID.ToString() == guid)
+            if (!expectHunt && sim.HasTravelContract && sim.ActiveTravelContract?.GUID == guid)
                 return true; // en route — never yank an accepted breadcrumb
-            if (sim.SelectedContract?.GUID.ToString() == guid)
+            if (sim.SelectedContract?.GUID == guid)
                 return true; // mid-negotiation
-            if (sim.GlobalContracts.Any(c => c.GUID.ToString() == guid))
+            if (sim.GlobalContracts.Any(c => c.GUID == guid))
                 return true;
             foreach (var system in sim.StarSystems)
-                if (system.SystemContracts.Any(c => c.GUID.ToString() == guid))
+                if (system.SystemContracts.Any(c => c.GUID == guid))
                     return true;
             return false;
         }

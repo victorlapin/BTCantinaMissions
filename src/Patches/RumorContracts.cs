@@ -100,11 +100,12 @@ namespace BTCantinaMissions.Patches
 
         /// <summary>Own-spawn context first; save-restore contracts match by
         /// their persisted guid (AddContract restores with the same guid it
-        /// saved, so decoration replays after load).</summary>
+        /// saved, so decoration replays after load). Null-safe: travel
+        /// contracts have no engine guid.</summary>
         private static RumorChain MatchChain(RumorChain pending, SimGameState sim, Contract contract)
         {
             if (pending != null) return pending;
-            var guid = contract.GUID.ToString();
+            var guid = contract.GUID;
             return Core.State.RumorChains?.Find(
                 c => c.LeadGuid == guid || c.HuntGuid == guid);
         }
@@ -127,7 +128,10 @@ namespace BTCantinaMissions.Patches
             capturedGuid = null;
             try
             {
-                capturedGuid = __instance.ActiveTravelContract?.GUID.ToString();
+                // string property, no ToString: vanilla travel contracts carry
+                // a null guid and null.ToString() threw here on every vanilla
+                // breadcrumb completion (caught, but noisy and capture-losing)
+                capturedGuid = __instance.ActiveTravelContract?.GUID;
             }
             catch (Exception e)
             {
