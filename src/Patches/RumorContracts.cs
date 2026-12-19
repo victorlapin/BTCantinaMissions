@@ -68,9 +68,11 @@ namespace BTCantinaMissions.Patches
 
             var variant = RumorService.TargetName(sim, chain);
 
-            // Target lance: the template's single Manual lance with a placeholder
-            // unitDefId — replaced with the chain's pinned target. The escort
-            // lances stay Tagged and resolve procedurally by system difficulty.
+            // Target lance: the Flyswatter-pattern Manual lance — real target in
+            // slot 0, mechDef_None filler slots after it (19.12: substituting
+            // the fillers too spawned four copies of the target; and the old
+            // hand-made template lacked lanceSpawner blocks, NRE-ing Tagged
+            // escorts in RequestLance). Escort lances stay Tagged.
             var substituted = false;
             var targetTeam = contract.Override.targetTeam;
             if (targetTeam?.lanceOverrideList != null)
@@ -82,6 +84,7 @@ namespace BTCantinaMissions.Patches
                     foreach (var unit in lance.unitSpawnPointOverrideList)
                     {
                         if (unit == null) continue;
+                        if (unit.unitDefId == UnitSpawnPointGameLogic.MechDef_None) continue;
                         unit.unitDefId = chain.TargetMechDefId;
                         substituted = true;
                     }
