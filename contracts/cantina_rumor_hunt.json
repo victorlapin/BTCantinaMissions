@@ -1,7 +1,7 @@
 {
   "ID": "cantina_rumor_hunt",
   "contractName": "Rumor Hunt",
-  "contractDisplayStyle": "BaseCampaignNormal",
+  "contractDisplayStyle": "BaseCampaignStory",
   "difficulty": 5,
   "difficultyUIModifier": 0,
   "weight": 1,
