@@ -38,7 +38,7 @@ namespace BTCantinaMissions.Patches
             }
         }
 
-        private static void DecorateLead(SimGameState sim, Contract contract)
+        internal static void DecorateLead(SimGameState sim, Contract contract)
         {
             var chain = MatchChain(RumorService.PendingLead, sim, contract);
             if (chain == null) return;
@@ -61,7 +61,7 @@ namespace BTCantinaMissions.Patches
             Core.Debug($"[H10] Lead decorated: {variant} on {systemName}");
         }
 
-        private static void DecorateHunt(SimGameState sim, Contract contract)
+        internal static void DecorateHunt(SimGameState sim, Contract contract, bool rerollMap = true)
         {
             var chain = MatchChain(RumorService.PendingHunt, sim, contract);
             if (chain == null) return;
@@ -100,7 +100,7 @@ namespace BTCantinaMissions.Patches
                 "the information brokers have no further stake in the outcome.";
             contract.Override.longDescription =
                 "All fragments of the rumor led here. Time to see how much of the bar talk was worth its price.";
-            RumorService.RerollHuntMap(sim, contract);
+            if (rerollMap) RumorService.RerollHuntMap(sim, contract);
             Core.Debug($"[H10] Hunt decorated: {variant}");
         }
 

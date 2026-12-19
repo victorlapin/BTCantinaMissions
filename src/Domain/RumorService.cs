@@ -513,6 +513,55 @@ namespace BTCantinaMissions.Domain
             Core.Log($"[Rumor] Hunt completed, chain resolved: {chain.TargetMechDefId}");
         }
 
+        /// <summary>Post-load redecoration. Contract.Hydrate rebuilds Override
+        /// from the stored template on every load (Contract.cs:680, Override is
+        /// not save-serialized) — wiping the runtime texts and the target-mech
+        /// substitution. The map fields survive (serialized), so the redeco
+        /// pass skips the map re-roll. Called from the SimGameState rehydrate
+        /// postfix, after the CustomSaveBlock state is back.</summary>
+        public static void ReapplyContractDecorations(SimGameState sim)
+        {
+            if (!Enabled) return;
+            foreach (var chain in Core.State.RumorChains)
+            {
+                try
+                {
+                    if (chain.Status == RumorStatus.LeadIssued && !string.IsNullOrEmpty(chain.LeadGuid))
+                    {
+                        var lead = FindContractByGuid(sim, chain.LeadGuid);
+                        if (lead != null)
+                            Patches.SimGameState_AddContract_RumorPatch.DecorateLead(sim, lead);
+                    }
+                    else if (chain.Status == RumorStatus.HuntSpawned && !string.IsNullOrEmpty(chain.HuntGuid))
+                    {
+                        var hunt = FindContractByGuid(sim, chain.HuntGuid);
+                        if (hunt != null)
+                            Patches.SimGameState_AddContract_RumorPatch.DecorateHunt(sim, hunt, rerollMap: false);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Core.LogException($"[Rumor] Redecoration failed for {chain.ChainId}", e);
+                }
+            }
+        }
+
+        /// <summary>Live contract lookup by guid: system lists, global list,
+        /// the taken one and the active breadcrumb.</summary>
+        private static Contract FindContractByGuid(SimGameState sim, string guid)
+        {
+            if (sim.SelectedContract?.GUID == guid) return sim.SelectedContract;
+            if (sim.HasTravelContract && sim.ActiveTravelContract?.GUID == guid) return sim.ActiveTravelContract;
+            var global = sim.GlobalContracts.FirstOrDefault(c => c != null && c.GUID == guid);
+            if (global != null) return global;
+            foreach (var system in sim.StarSystems)
+            {
+                var found = system?.SystemContracts?.FirstOrDefault(c => c != null && c.GUID == guid);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
         // ── Sweep (refresh / load) ────────────────────────────────────
 
         /// <summary>Closes chains whose contract vanished without completion:

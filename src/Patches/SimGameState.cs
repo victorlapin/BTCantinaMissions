@@ -45,6 +45,7 @@ namespace BTCantinaMissions.Patches
         public static void Postfix(SimGameState __instance)
         {
             BoardGenerator.RefreshDisplayNames(__instance);
+            RumorService.ReapplyContractDecorations(__instance);
 
             foreach (var job in Core.State.ActiveJobs)
             {
