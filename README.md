@@ -431,6 +431,23 @@ MIT — see [LICENSE](LICENSE).
 
 ## Status
 
+v0.11 — **mech rumors, field-hardened** (full playthrough verified on the
+RT pack). Hunt map now rolls from the target system's supported biomes — the
+map, the list biome badge and the combat music all follow (vanilla picked the
+first map for the type, urban on dead martian worlds). The hunt spawns after
+the system's first contract fetch completes, so closing the lead immediately
+on arrival no longer loses it to the list regeneration, and the command
+center's contract list refreshes in place — the hunt shows up on top as a
+priority contract instead of hiding at the bottom. The hunt template is
+rebuilt on a proven procedural Assassinate skeleton (stable under
+MissionControl/BiggerDrops), texts and the target substitution survive
+save/load (post-load redecoration — the engine rebuilds contract overrides
+from templates on every load), objectives name the exact 'Mech, and the hunt
+pays zero C-Bills: the salvage is the payout. Lead targets roll within
+`Rumors.LeadMaxDistance` (default 150 starmap units) of the player — a region
+over, not half a map. Also fixes travel contracts having no engine guid (buy
+callback crash, hunt never spawning).
+
 v0.10 — **mech rumors**: MW5-style treasure hunts. Low-probability rumor
 offers on cantina boards (one roll per refresh, taking a board slot like
 contractor crews); buy fragments up a reveal ladder (weight → chassis →
