@@ -101,6 +101,11 @@ namespace BTCantinaMissions.Patches
             contract.Override.longDescription =
                 "All fragments of the rumor led here. Time to see how much of the bar talk was worth its price.";
             if (rerollMap) RumorService.RerollHuntMap(sim, contract);
+            // mapMood (music/ambience follows it) was baked in the Contract
+            // constructor from the vanilla first-map pick — recompute from the
+            // final mapPath; on the redeco pass the path is the serialized
+            // martian one, so old hunts heal on load too
+            contract.mapMood = Contract.GetMood(contract.mapPath, null);
             Core.Debug($"[H10] Hunt decorated: {variant}");
         }
 
