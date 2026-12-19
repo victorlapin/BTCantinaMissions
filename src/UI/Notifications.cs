@@ -44,6 +44,15 @@ namespace BTCantinaMissions.UI
             Show(UIColors.Wrap($"Rumor complete: {targetName} — lead contract added", UIColor.Gold));
         }
 
+        /// <summary>v0.10: hunt spawned on lead completion. The command center's
+        /// contract list is filled at screen-open only — it does not observe
+        /// AddContract — so the player needs a pointer to reopen it (field
+        /// note 18.12: hunt appeared only after reopening the screen).</summary>
+        public static void OnRumorHuntSpawned(string targetName)
+        {
+            Show(UIColors.Wrap($"Rumor hunt: {targetName} — contract added", UIColor.Gold));
+        }
+
         /// <summary>v0.10: a chain closed without a hunt (expired or purged
         /// lead/hunt) — the information went stale.</summary>
         public static void RumorTrailCold(string targetName)

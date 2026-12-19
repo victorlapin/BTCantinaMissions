@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleTech;
+using BattleTech.Data;
+using BattleTech.UI;
 using BTCantinaMissions.UI;
+using HBS;
 
 namespace BTCantinaMissions.Domain
 {
@@ -356,8 +359,9 @@ namespace BTCantinaMissions.Domain
         /// <summary>Called by H11 (FinishCompleteBreadcrumbProcess) when the
         /// player closes our lead on arrival: spawns the hunt Assassinate into
         /// the current system. The player is standing right there — no travel
-        /// flow needed, negotiation and drop are immediate.</summary>
-        public static void OnLeadCompleted(SimGameState sim, string leadGuid)
+        /// flow needed, negotiation and drop are immediate.
+        /// Returns true when a hunt was spawned.</summary>
+        public static bool OnLeadCompleted(SimGameState sim, string leadGuid)
         {
             // null guid identifies nothing — skip the guid match or every
             // guid-less chain (vanilla breadcrumbs complete with null too)
@@ -378,7 +382,33 @@ namespace BTCantinaMissions.Domain
                     chain = Core.State.RumorChains.FirstOrDefault(
                         c => c.Status == RumorStatus.LeadIssued && c.TargetSystemId == here);
             }
-            if (chain == null) return; // not ours or already handled (idempotency)
+            if (chain == null) return false; // not ours or already handled (idempotency)
+
+            // The system's FIRST contract fetch (the loading flash on the first
+            // command center entry) Clear()s SystemContracts and regenerates
+            // them (GeneratePotentialContracts(clearExisting: true)) — a hunt
+            // spawned before it is wiped (immediate-Proceed path, field note
+            // 19.12; the Start-on-stub path worked because the player had
+            // already opened the board). Chain after the fetch.
+            if (!sim.CurSystem.InitialContractsFetched)
+            {
+                Core.Debug("[Rumor] Initial contracts not fetched yet — hunt spawn deferred");
+                sim.CurSystem.GenerateInitialContracts(() => SpawnHunt(sim, chain));
+            }
+            else
+            {
+                SpawnHunt(sim, chain);
+            }
+            return true;
+        }
+
+        /// <summary>Spawns the hunt Assassinate into the current system. The
+        /// player is standing right there — no travel flow needed, negotiation
+        /// and drop are immediate. Runs directly, or from the initial-contracts
+        /// callback when the arrival raced the system's first fetch.</summary>
+        private static void SpawnHunt(SimGameState sim, RumorChain chain)
+        {
+            if (chain.Status != RumorStatus.LeadIssued) return; // double-fire guard
 
             var data = new SimGameState.AddContractData
             {
@@ -403,9 +433,70 @@ namespace BTCantinaMissions.Domain
                 Core.LogWarning("[Rumor] Hunt AddContract failed — chain closed cold");
                 return;
             }
-            chain.HuntGuid = contract.GUID.ToString();
+            chain.HuntGuid = contract.GUID;
             chain.Status = RumorStatus.HuntSpawned;
             Core.Log($"[Rumor] Hunt spawned on {sim.CurSystem.Name} for {chain.TargetMechDefId} (guid {chain.HuntGuid})");
+            Notifications.OnRumorHuntSpawned(TargetName(sim, chain));
+            RefreshContractsWidget(sim);
+        }
+
+        /// <summary>The command center's contract list is populated at
+        /// screen-open only and does not observe AddContract — rebuild it in
+        /// place when it is on screen, so the closed lead stub disappears and
+        /// the hunt shows up without a manual reopen (field note 18.12).</summary>
+        private static void RefreshContractsWidget(SimGameState sim)
+        {
+            var widget = LazySingletonBehavior<UIManager>.Instance?.Find(
+                m => m is SGContractsWidget) as SGContractsWidget;
+            if (widget != null && widget.Visible)
+                widget.ListContracts(sim.GetAllCurrentlySelectableContracts(true));
+        }
+
+        /// <summary>Vanilla AddContract picks the FIRST released map for the
+        /// contract type with no biome filter (SimGameState.cs:3150) — a hunt
+        /// on a dead martian world came up urban (field note 19.12). Re-roll
+        /// in memory over the SAME query AddContract just ran (a second SQL
+        /// path could fail invisibly under UCU's CoreCLR shims), keeping only
+        /// maps whose biome skin is in the hunt system's SupportedBiomes.
+        /// Called from H10 on every hunt materialization, so save-restored
+        /// hunts re-roll too.</summary>
+        internal static void RerollHuntMap(SimGameState sim, Contract contract)
+        {
+            try
+            {
+                StarSystem system = null;
+                if (!string.IsNullOrEmpty(contract.TargetSystem))
+                    sim.StarSystemDictionary.TryGetValue(contract.TargetSystem, out system);
+                system = system ?? sim.CurSystem;
+                var def = system?.Def;
+                if (def == null) return;
+
+                var typeId = contract.ContractTypeValue.ID;
+                var pool = MetadataDatabase.Instance
+                    .GetReleasedMapsAndEncountersByContractTypeAndOwnership(typeId, false)
+                    .Where(m => m.Encounters != null && m.Encounters.Length > 0
+                        && def.SupportedBiomes.Contains((Biome.BIOMESKIN)m.Map.BiomeSkinID))
+                    .ToList();
+                if (pool.Count == 0)
+                {
+                    Core.LogWarning($"[H10] No biome-fit map for a hunt on {system.Name} — keeping the vanilla pick");
+                    return;
+                }
+                var me = pool[random.Next(pool.Count)];
+                var layer = me.Encounters[random.Next(me.Encounters.Length)];
+                contract.mapName = me.Map.MapName;
+                contract.mapPath = me.Map.MapPath;
+                contract.encounterObjectGuid = layer.EncounterLayerGUID;
+                // the command center list shows ContractBiome, derived from the
+                // vanilla [0] pick at construction — it must follow the re-roll
+                // too, or the hunt lists as urban while dropping martian
+                contract.SetBiomeSkin((Biome.BIOMESKIN)me.Map.BiomeSkinID);
+                Core.Debug($"[H10] Hunt map re-rolled: {contract.mapName} on {system.Name}");
+            }
+            catch (Exception e)
+            {
+                Core.LogException("[H10] Hunt map re-roll failed", e);
+            }
         }
 
         /// <summary>Called by the Contract.CompleteContract postfix: any outcome

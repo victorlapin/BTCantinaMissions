@@ -1,7 +1,9 @@
 using System;
 using BattleTech;
+using BattleTech.UI;
 using BTCantinaMissions.Domain;
 using HarmonyLib;
+using HBS;
 
 namespace BTCantinaMissions.Patches
 {
@@ -95,6 +97,7 @@ namespace BTCantinaMissions.Patches
                 "the information brokers have no further stake in the outcome.";
             contract.Override.longDescription =
                 "All fragments of the rumor led here. Time to see how much of the bar talk was worth its price.";
+            RumorService.RerollHuntMap(sim, contract);
             Core.Debug($"[H10] Hunt decorated: {variant}");
         }
 
@@ -145,7 +148,9 @@ namespace BTCantinaMissions.Patches
             {
                 if (string.IsNullOrEmpty(capturedGuid)) return;
                 // Chain lookup is the gate: a guid not belonging to one of our
-                // LeadIssued chains (vanilla breadcrumbs, other mods') is a no-op
+                // LeadIssued chains (vanilla breadcrumbs, other mods') is a no-op.
+                // The in-place list refresh lives in RumorService.SpawnHunt now
+                // (the spawn may be deferred past the initial contracts fetch).
                 RumorService.OnLeadCompleted(__instance, capturedGuid);
             }
             catch (Exception e)
