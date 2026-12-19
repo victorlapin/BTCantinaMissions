@@ -96,10 +96,14 @@ namespace BTCantinaMissions.Patches
             contract.Override.contractName = $"Rumor Hunt: {variant}";
             contract.Override.shortDescription =
                 $"The whispers were true. A {variant} is here — the 'Mech every cantina " +
-                "gossip sold you piece by piece. Bring it down and it is yours to salvage; " +
-                "the information brokers have no further stake in the outcome.";
-            contract.Override.longDescription =
-                "All fragments of the rumor led here. Time to see how much of the bar talk was worth its price.";
+                "gossip sold you piece by piece. Bring it down and it is ours to salvage.";
+
+            // A private hunt: nobody is paying the company — the salvage IS the
+            // payout (the rumor bought access; the 'Mech is taken, not awarded).
+            // Zero the cash side of the negotiation; the explicit
+            // salvagePotential (16) keeps the salvage side fully negotiable.
+            contract.Override.contractRewardOverride = 0;
+            contract.SetInitialReward(0);
             if (rerollMap) RumorService.RerollHuntMap(sim, contract);
             // mapMood (music/ambience follows it) was baked in the Contract
             // constructor from the vanilla first-map pick — recompute from the

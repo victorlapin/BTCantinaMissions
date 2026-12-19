@@ -536,7 +536,7 @@
   "disableLanceConfiguration": false,
   "disableCancelButton": false,
   "disableAfterAction": false,
-  "contractRewardOverride": -1,
+  "contractRewardOverride": 0,
   "travelOnly": false,
   "useTravelCostPenalty": false,
   "usesExpiration": false,
