@@ -130,7 +130,7 @@
       "objective": {
         "EncounterObjectGuid": "504a1169-8858-4f3d-be89-48eb39f54e4d"
       },
-      "title": "Destroy {TEAM_TAR.FactionDef.Demonym} Noble",
+      "title": "Destroy Rumor Target",
       "description": "The objective to destroy the Assassination Target.",
       "isPrimary": true,
       "OnSuccessResults": [],
@@ -166,7 +166,7 @@
       "objective": {
         "EncounterObjectGuid": "3a4192be-2a53-4383-94ac-19c08883ea5f"
       },
-      "title": "Keep the {TEAM_TAR.FactionDef.Demonym} Noble from Escaping",
+      "title": "Keep the Rumor Target from Escaping",
       "description": "The objective to stop the assassination target for escaping, the player will fail if the target escapes.",
       "isPrimary": true,
       "OnSuccessResults": [],
@@ -256,7 +256,7 @@
       "overrideDialogueBucketId": "",
       "dialogueContent": [
         {
-          "words": "If you ask me, boss, anyone who sends their VIPs out in a CDA-2A is asking to be shot.",
+          "words": "If you ask me, boss, anyone who hides a 'Mech on a rock like this is asking to be found.",
           "wordsColor": {
             "r": 1,
             "g": 1,
@@ -288,7 +288,7 @@
           "revealRadius": -1
         },
         {
-          "words": "These little bastards are fast, so watch for the VIP to make a run for it.",
+          "words": "Watch that target, Commander — surrounded prey always tries to find a way out.",
           "wordsColor": {
             "r": 1,
             "g": 1,
@@ -345,7 +345,7 @@
       "overrideDialogueBucketId": "",
       "dialogueContent": [
         {
-          "words": "See? Once you get 'em pinned down, Cicadas pop like balloons.",
+          "words": "See? The bar talk didn't lie — pinned down, it went just like they said it would.",
           "wordsColor": {
             "r": 1,
             "g": 1,
